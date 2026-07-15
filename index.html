@@ -1,561 +1,1581 @@
 <!doctype html>
 <html lang="ko">
-<head>
-<meta charset="utf-8">
-<title>배장윤 수학 · 지정좌석 로테이션 보드 v2 (청은 501호)</title>
-<script src="https://cdn.jsdelivr.net/npm/xlsx-js-style@1.2.0/dist/xlsx.bundle.js"></script>
-<script>
-if(typeof XLSX==='undefined'){
-  document.write('<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"><\/script>');
-}
-</script>
-<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
-<style>
-:root{--blue:#1456f0;--navy:#141b24;--ink:#1a2230;--mut:#8a94a3;--line:#e5e7eb;--paper:#f7f9fc}
-*{box-sizing:border-box;margin:0;padding:0}
-body{font-family:"Pretendard Variable",Pretendard,system-ui,sans-serif;background:var(--paper);color:var(--ink);font-size:14px}
-.top{background:var(--navy);color:#fff;padding:13px 22px;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px}
-.top .t{font-weight:800;font-size:17px}
-.top .t small{color:#9fb2c9;font-weight:500;margin-left:8px}
-.top .hint{font-size:11.5px;color:#9fb2c9;max-width:700px;text-align:right}
-.wrap{max-width:1560px;margin:0 auto;padding:14px 22px 60px}
-.panel{background:#fff;border:1px solid var(--line);border-radius:14px;padding:14px 18px;margin-bottom:12px}
-.panel h3{font-size:14px;font-weight:800;color:var(--navy);margin-bottom:8px}
-.row{display:flex;gap:12px;flex-wrap:wrap;align-items:stretch}
-.col{flex:1;min-width:260px;display:flex;flex-direction:column}
-textarea{width:100%;flex:1;min-height:96px;border:1.5px dashed #c9d4e3;border-radius:10px;padding:10px;font-size:13px;font-family:inherit;resize:vertical}
-textarea:focus{outline:none;border-color:var(--blue)}
-.filebox{flex:1;border:2px dashed #c9d4e3;border-radius:12px;padding:16px 12px;text-align:center;color:var(--mut);cursor:pointer;display:flex;flex-direction:column;justify-content:center;gap:5px;transition:.15s}
-.filebox:hover,.filebox.drag{border-color:var(--blue);background:#eff6ff;color:var(--blue)}
-.filebox input{display:none}
-.filebox .big{font-size:14.5px;font-weight:800}
-.filebox .sm{font-size:11.5px}
-.ctrl{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-top:10px}
-select,input[type=date],input[type=text],button{font-family:inherit;font-size:13px;border:1px solid #c9d4e3;border-radius:9px;padding:7px 11px;background:#fff}
-button{cursor:pointer;font-weight:700;white-space:nowrap}
-button.primary{background:var(--blue);border-color:var(--blue);color:#fff}
-button.ghost{background:#fff;color:var(--navy)}
-button:disabled{opacity:.4;cursor:default}
-.searchbox{flex:1;min-width:150px}
-.legend{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
-.lg{display:flex;align-items:center;gap:7px;background:#fff;border:1px solid var(--line);border-radius:10px;padding:5px 10px;font-size:12px}
-.lg .sw{width:13px;height:13px;border-radius:4px}
-.lg b{font-weight:800}.lg small{color:var(--mut)}
-.warn{background:#fff7ed;border:1px solid #fed7aa;color:#9a3412;border-radius:10px;padding:8px 13px;font-size:12.5px;margin-top:10px;display:none}
-.err{background:#fef2f2;border:1px solid #fecaca;color:#b91c1c}
-.guide{background:#f4f8ff;border:1px solid #dde7f5;border-radius:10px;padding:9px 13px;font-size:12px;color:#33415a;line-height:1.7;margin-top:10px}
-.guide b{color:var(--blue)}
-.meta{display:flex;justify-content:space-between;align-items:baseline;margin:6px 2px 8px;flex-wrap:wrap;gap:6px}
-.meta .a{font-weight:800;font-size:16px;color:var(--navy)}
-.meta .b{font-size:12px;color:var(--mut)}
-.board{background:#fff;border:1px solid var(--line);border-radius:14px;padding:16px;overflow:auto}
-.chalk{background:var(--navy);color:#fff;text-align:center;border-radius:8px;padding:6px 0;font-weight:800;letter-spacing:.35em;margin-bottom:12px}
-table.seat{border-collapse:separate;border-spacing:4px;margin:0 auto}
-table.seat td{width:86px;height:52px;border:1px solid var(--line);border-radius:8px;vertical-align:middle;text-align:center;padding:2px;background:#fbfcfe;position:relative}
-table.seat td.gapcol{width:13px;border:0;background:transparent}
-table.seat td.rowhd{width:58px;border:0;background:transparent;color:var(--mut);font-size:11px;font-weight:700}
-table.seat td.novoid{border:0;background:transparent}
-td.seatcell{cursor:pointer}
-td.seatcell .tag{font-size:9.5px;font-weight:800}
-td.seatcell .nm{font-size:13px;font-weight:700;margin-top:1px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-td.seatcell .pin{position:absolute;top:2px;right:4px;font-size:9px}
-td.seatcell .st{position:absolute;left:3px;top:2px;font-size:8.5px;font-weight:800;padding:1px 4px;border-radius:4px}
-td.seatcell .st.late{background:#fef3c7;color:#b45309}
-td.seatcell .st.abs{background:#fee2e2;color:#b91c1c}
-td.seatcell .mm{position:absolute;right:3px;bottom:2px;font-size:9px}
-td.absent{opacity:.55;border-style:dashed!important}
-td.hit{outline:3px solid var(--blue);outline-offset:1px}
-td.emptyseat{color:#c9d4e3;font-size:10px;cursor:pointer}
-td.deadseat{background:repeating-linear-gradient(45deg,#f3f4f6,#f3f4f6 5px,#e9ecf1 5px,#e9ecf1 10px);border-style:dashed;color:#9aa4b2;font-size:9.5px;cursor:pointer}
-td.reserveseat{background:#fffbea;border:1.5px dashed #f0c948;color:#a07d1c;font-size:10px;font-weight:700;cursor:pointer}
-td.pillar{background:#3f4854;border-color:#3f4854;color:#c8cfd8;font-size:9.5px;font-weight:800}
-td.staffseat{background:#1d2733;border-color:#1d2733;color:#9fb2c9;font-size:10px;font-weight:700;cursor:pointer}
-td.dragover{outline:3px dashed var(--blue);outline-offset:-2px}
-td.dragover-top{box-shadow:inset 0 7px 0 0 var(--blue);outline:2px dashed var(--blue);outline-offset:-2px}
-.zsw-A{background:#16a34a}.zsw-B{background:#2563eb}.zsw-C{background:#7c3aed}.zsw-D{background:#d97706}.zsw-E{background:#ea580c}.zsw-F{background:#0d9488}
-td.zA{background:#e9f7ee;border-color:#bfe6cd}td.zA .tag{color:#16a34a}
-td.zB{background:#e8f0fe;border-color:#c4d7fb}td.zB .tag{color:#2563eb}
-td.zC{background:#f1eafd;border-color:#ddcdf7}td.zC .tag{color:#7c3aed}
-td.zD{background:#fdf3e3;border-color:#f3ddb3}td.zD .tag{color:#d97706}
-td.zE{background:#fdeee4;border-color:#f6d0b8}td.zE .tag{color:#ea580c}
-td.zF{background:#e5f6f4;border-color:#bde5e1}td.zF .tag{color:#0d9488}
-.menu{position:fixed;z-index:99;background:#fff;border:1px solid var(--line);border-radius:12px;box-shadow:0 10px 30px rgba(0,0,0,.18);padding:10px;display:none;min-width:220px}
-.menu .mh{font-size:12.5px;font-weight:800;color:var(--navy);margin-bottom:7px}
-.menu .grp{font-size:10px;color:var(--mut);font-weight:700;margin:7px 0 3px}
-.menu .btns{display:flex;gap:5px;flex-wrap:wrap}
-.menu button{font-size:12px;padding:5px 9px;border-radius:7px}
-.menu button.zbtn-A{border-color:#16a34a;color:#16a34a}.menu button.zbtn-B{border-color:#2563eb;color:#2563eb}
-.menu button.zbtn-C{border-color:#7c3aed;color:#7c3aed}.menu button.zbtn-D{border-color:#d97706;color:#d97706}
-.menu button.zbtn-E{border-color:#ea580c;color:#ea580c}.menu button.zbtn-F{border-color:#0d9488;color:#0d9488}
-.tagsheets,.nametags{display:none}
-.tsheet{background:#fff;border:1px solid var(--line);border-radius:12px;padding:14px 16px;margin-top:12px;page-break-after:always}
-.tsheet h4{font-size:14px;font-weight:800;margin-bottom:8px}
-.tsheet table{width:100%;border-collapse:collapse;font-size:12px}
-.tsheet th{background:#f3f6fa;border:1px solid var(--line);padding:5px;font-size:11px}
-.tsheet td{border:1px solid #edf1f6;padding:5px;text-align:center}
-.ntpage{display:flex;flex-wrap:wrap;page-break-after:always}
-.ntpage.a3{width:360mm}
-.ntpage.a4{width:180mm}
-.nt{width:60mm;height:40mm;border:.3mm dashed #b9c2cf;display:flex;flex-direction:column;overflow:hidden;break-inside:avoid;page-break-inside:avoid}
-.nt .cb{height:7mm;color:#fff;font-size:3.6mm;font-weight:800;display:flex;align-items:center;padding:0 3mm;letter-spacing:.05em}
-.nt .nm{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;line-height:1.05}
-.nt .nm1{font-size:11mm;font-weight:800;color:#141b24;letter-spacing:.02em}
-.nt .nm2{font-size:8mm;font-weight:800;color:#1d2733;margin-top:1.2mm;font-feature-settings:"tnum"}
-.nt .ft{height:4mm;font-size:2.6mm;color:#8a94a3;text-align:center}
-@media print{
-  body{background:#fff}
-  .top,.panel,.noprint,.menu{display:none!important}
-  .wrap{padding:0;max-width:none}
-  body.print-board .board{border:0;padding:0}
-  body.print-board table.seat td{width:60px;height:40px}
-  body.print-board .tagsheets,body.print-board .nametags{display:none!important}
-  body.print-tags .board,body.print-tags .meta{display:none!important}
-  body.print-tags .tagsheets{display:block!important}
-  body.print-nt .board,body.print-nt .meta,body.print-nt .tagsheets{display:none!important}
-  body.print-nt .nametags{display:block!important}
-  @page{size:A4 landscape;margin:8mm}
-}
+  <head>
+    <meta charset="utf-8" />
+    <title>배장윤 수학 · 지정좌석 로테이션 보드 v2 (청은 501호)</title>
+    <script src="https://cdn.jsdelivr.net/npm/xlsx-js-style@1.2.0/dist/xlsx.bundle.js"></script>
+    <script>
+      if (typeof XLSX === "undefined") {
+        document.write(
+          '<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"><\/script>',
+        );
+      }
+    </script>
+    <link
+      rel="stylesheet"
+      href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css"
+    />
+    <style>
+      :root {
+        --blue: #1456f0;
+        --navy: #141b24;
+        --ink: #1a2230;
+        --mut: #8a94a3;
+        --line: #e5e7eb;
+        --paper: #f7f9fc;
+      }
+      * {
+        box-sizing: border-box;
+        margin: 0;
+        padding: 0;
+      }
+      body {
+        font-family: "Pretendard Variable", Pretendard, system-ui, sans-serif;
+        background: var(--paper);
+        color: var(--ink);
+        font-size: 14px;
+      }
+      .top {
+        background: var(--navy);
+        color: #fff;
+        padding: 13px 22px;
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        flex-wrap: wrap;
+        gap: 10px;
+      }
+      .top .t {
+        font-weight: 800;
+        font-size: 17px;
+      }
+      .top .t small {
+        color: #9fb2c9;
+        font-weight: 500;
+        margin-left: 8px;
+      }
+      .top .hint {
+        font-size: 11.5px;
+        color: #9fb2c9;
+        max-width: 700px;
+        text-align: right;
+      }
+      .wrap {
+        max-width: 1560px;
+        margin: 0 auto;
+        padding: 14px 22px 60px;
+      }
+      .panel {
+        background: #fff;
+        border: 1px solid var(--line);
+        border-radius: 14px;
+        padding: 14px 18px;
+        margin-bottom: 12px;
+      }
+      .panel h3 {
+        font-size: 14px;
+        font-weight: 800;
+        color: var(--navy);
+        margin-bottom: 8px;
+      }
+      .row {
+        display: flex;
+        gap: 12px;
+        flex-wrap: wrap;
+        align-items: stretch;
+      }
+      .col {
+        flex: 1;
+        min-width: 260px;
+        display: flex;
+        flex-direction: column;
+      }
+      textarea {
+        width: 100%;
+        flex: 1;
+        min-height: 96px;
+        border: 1.5px dashed #c9d4e3;
+        border-radius: 10px;
+        padding: 10px;
+        font-size: 13px;
+        font-family: inherit;
+        resize: vertical;
+      }
+      textarea:focus {
+        outline: none;
+        border-color: var(--blue);
+      }
+      .filebox {
+        flex: 1;
+        border: 2px dashed #c9d4e3;
+        border-radius: 12px;
+        padding: 16px 12px;
+        text-align: center;
+        color: var(--mut);
+        cursor: pointer;
+        display: flex;
+        flex-direction: column;
+        justify-content: center;
+        gap: 5px;
+        transition: 0.15s;
+      }
+      .filebox:hover,
+      .filebox.drag {
+        border-color: var(--blue);
+        background: #eff6ff;
+        color: var(--blue);
+      }
+      .filebox input {
+        display: none;
+      }
+      .filebox .big {
+        font-size: 14.5px;
+        font-weight: 800;
+      }
+      .filebox .sm {
+        font-size: 11.5px;
+      }
+      .ctrl {
+        display: flex;
+        gap: 8px;
+        align-items: center;
+        flex-wrap: wrap;
+        margin-top: 10px;
+      }
+      select,
+      input[type="date"],
+      input[type="text"],
+      button {
+        font-family: inherit;
+        font-size: 13px;
+        border: 1px solid #c9d4e3;
+        border-radius: 9px;
+        padding: 7px 11px;
+        background: #fff;
+      }
+      button {
+        cursor: pointer;
+        font-weight: 700;
+        white-space: nowrap;
+      }
+      button.primary {
+        background: var(--blue);
+        border-color: var(--blue);
+        color: #fff;
+      }
+      button.ghost {
+        background: #fff;
+        color: var(--navy);
+      }
+      button:disabled {
+        opacity: 0.4;
+        cursor: default;
+      }
+      .searchbox {
+        flex: 1;
+        min-width: 150px;
+      }
+      .legend {
+        display: flex;
+        gap: 8px;
+        flex-wrap: wrap;
+        margin-top: 10px;
+      }
+      .lg {
+        display: flex;
+        align-items: center;
+        gap: 7px;
+        background: #fff;
+        border: 1px solid var(--line);
+        border-radius: 10px;
+        padding: 5px 10px;
+        font-size: 12px;
+      }
+      .lg .sw {
+        width: 13px;
+        height: 13px;
+        border-radius: 4px;
+      }
+      .lg b {
+        font-weight: 800;
+      }
+      .lg small {
+        color: var(--mut);
+      }
+      .warn {
+        background: #fff7ed;
+        border: 1px solid #fed7aa;
+        color: #9a3412;
+        border-radius: 10px;
+        padding: 8px 13px;
+        font-size: 12.5px;
+        margin-top: 10px;
+        display: none;
+      }
+      .err {
+        background: #fef2f2;
+        border: 1px solid #fecaca;
+        color: #b91c1c;
+      }
+      .guide {
+        background: #f4f8ff;
+        border: 1px solid #dde7f5;
+        border-radius: 10px;
+        padding: 9px 13px;
+        font-size: 12px;
+        color: #33415a;
+        line-height: 1.7;
+        margin-top: 10px;
+      }
+      .guide b {
+        color: var(--blue);
+      }
+      .meta {
+        display: flex;
+        justify-content: space-between;
+        align-items: baseline;
+        margin: 6px 2px 8px;
+        flex-wrap: wrap;
+        gap: 6px;
+      }
+      .meta .a {
+        font-weight: 800;
+        font-size: 16px;
+        color: var(--navy);
+      }
+      .meta .b {
+        font-size: 12px;
+        color: var(--mut);
+      }
+      .board {
+        background: #fff;
+        border: 1px solid var(--line);
+        border-radius: 14px;
+        padding: 16px;
+        overflow: auto;
+      }
+      .chalk {
+        background: var(--navy);
+        color: #fff;
+        text-align: center;
+        border-radius: 8px;
+        padding: 6px 0;
+        font-weight: 800;
+        letter-spacing: 0.35em;
+        margin-bottom: 12px;
+      }
+      table.seat {
+        border-collapse: separate;
+        border-spacing: 4px;
+        margin: 0 auto;
+      }
+      table.seat td {
+        width: 86px;
+        height: 52px;
+        border: 1px solid var(--line);
+        border-radius: 8px;
+        vertical-align: middle;
+        text-align: center;
+        padding: 2px;
+        background: #fbfcfe;
+        position: relative;
+      }
+      table.seat td.gapcol {
+        width: 13px;
+        border: 0;
+        background: transparent;
+      }
+      table.seat td.rowhd {
+        width: 58px;
+        border: 0;
+        background: transparent;
+        color: var(--mut);
+        font-size: 11px;
+        font-weight: 700;
+      }
+      table.seat td.novoid {
+        border: 0;
+        background: transparent;
+      }
+      td.seatcell {
+        cursor: pointer;
+      }
+      td.seatcell .tag {
+        font-size: 9.5px;
+        font-weight: 800;
+      }
+      td.seatcell .nm {
+        font-size: 13px;
+        font-weight: 700;
+        margin-top: 1px;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+      }
+      td.seatcell .pin {
+        position: absolute;
+        top: 2px;
+        right: 4px;
+        font-size: 9px;
+      }
+      td.seatcell .st {
+        position: absolute;
+        left: 3px;
+        top: 2px;
+        font-size: 8.5px;
+        font-weight: 800;
+        padding: 1px 4px;
+        border-radius: 4px;
+      }
+      td.seatcell .st.late {
+        background: #fef3c7;
+        color: #b45309;
+      }
+      td.seatcell .st.abs {
+        background: #fee2e2;
+        color: #b91c1c;
+      }
+      td.seatcell .mm {
+        position: absolute;
+        right: 3px;
+        bottom: 2px;
+        font-size: 9px;
+      }
+      td.absent {
+        opacity: 0.55;
+        border-style: dashed !important;
+      }
+      td.hit {
+        outline: 3px solid var(--blue);
+        outline-offset: 1px;
+      }
+      td.emptyseat {
+        color: #c9d4e3;
+        font-size: 10px;
+        cursor: pointer;
+      }
+      td.deadseat {
+        background: repeating-linear-gradient(
+          45deg,
+          #f3f4f6,
+          #f3f4f6 5px,
+          #e9ecf1 5px,
+          #e9ecf1 10px
+        );
+        border-style: dashed;
+        color: #9aa4b2;
+        font-size: 9.5px;
+        cursor: pointer;
+      }
+      td.reserveseat {
+        background: #fffbea;
+        border: 1.5px dashed #f0c948;
+        color: #a07d1c;
+        font-size: 10px;
+        font-weight: 700;
+        cursor: pointer;
+      }
+      td.pillar {
+        background: #3f4854;
+        border-color: #3f4854;
+        color: #c8cfd8;
+        font-size: 9.5px;
+        font-weight: 800;
+      }
+      td.staffseat {
+        background: #1d2733;
+        border-color: #1d2733;
+        color: #9fb2c9;
+        font-size: 10px;
+        font-weight: 700;
+        cursor: pointer;
+      }
+      td.dragover {
+        outline: 3px dashed var(--blue);
+        outline-offset: -2px;
+      }
+      td.dragover-top {
+        box-shadow: inset 0 7px 0 0 var(--blue);
+        outline: 2px dashed var(--blue);
+        outline-offset: -2px;
+      }
+      .zsw-A {
+        background: #16a34a;
+      }
+      .zsw-B {
+        background: #2563eb;
+      }
+      .zsw-C {
+        background: #7c3aed;
+      }
+      .zsw-D {
+        background: #d97706;
+      }
+      .zsw-E {
+        background: #ea580c;
+      }
+      .zsw-F {
+        background: #0d9488;
+      }
+      td.zA {
+        background: #e9f7ee;
+        border-color: #bfe6cd;
+      }
+      td.zA .tag {
+        color: #16a34a;
+      }
+      td.zB {
+        background: #e8f0fe;
+        border-color: #c4d7fb;
+      }
+      td.zB .tag {
+        color: #2563eb;
+      }
+      td.zC {
+        background: #f1eafd;
+        border-color: #ddcdf7;
+      }
+      td.zC .tag {
+        color: #7c3aed;
+      }
+      td.zD {
+        background: #fdf3e3;
+        border-color: #f3ddb3;
+      }
+      td.zD .tag {
+        color: #d97706;
+      }
+      td.zE {
+        background: #fdeee4;
+        border-color: #f6d0b8;
+      }
+      td.zE .tag {
+        color: #ea580c;
+      }
+      td.zF {
+        background: #e5f6f4;
+        border-color: #bde5e1;
+      }
+      td.zF .tag {
+        color: #0d9488;
+      }
+      .menu {
+        position: fixed;
+        z-index: 99;
+        background: #fff;
+        border: 1px solid var(--line);
+        border-radius: 12px;
+        box-shadow: 0 10px 30px rgba(0, 0, 0, 0.18);
+        padding: 10px;
+        display: none;
+        min-width: 220px;
+      }
+      .menu .mh {
+        font-size: 12.5px;
+        font-weight: 800;
+        color: var(--navy);
+        margin-bottom: 7px;
+      }
+      .menu .grp {
+        font-size: 10px;
+        color: var(--mut);
+        font-weight: 700;
+        margin: 7px 0 3px;
+      }
+      .menu .btns {
+        display: flex;
+        gap: 5px;
+        flex-wrap: wrap;
+      }
+      .menu button {
+        font-size: 12px;
+        padding: 5px 9px;
+        border-radius: 7px;
+      }
+      .menu button.zbtn-A {
+        border-color: #16a34a;
+        color: #16a34a;
+      }
+      .menu button.zbtn-B {
+        border-color: #2563eb;
+        color: #2563eb;
+      }
+      .menu button.zbtn-C {
+        border-color: #7c3aed;
+        color: #7c3aed;
+      }
+      .menu button.zbtn-D {
+        border-color: #d97706;
+        color: #d97706;
+      }
+      .menu button.zbtn-E {
+        border-color: #ea580c;
+        color: #ea580c;
+      }
+      .menu button.zbtn-F {
+        border-color: #0d9488;
+        color: #0d9488;
+      }
+      .tagsheets,
+      .nametags {
+        display: none;
+      }
+      .tsheet {
+        background: #fff;
+        border: 1px solid var(--line);
+        border-radius: 12px;
+        padding: 14px 16px;
+        margin-top: 12px;
+        page-break-after: always;
+      }
+      .tsheet h4 {
+        font-size: 14px;
+        font-weight: 800;
+        margin-bottom: 8px;
+      }
+      .tsheet table {
+        width: 100%;
+        border-collapse: collapse;
+        font-size: 12px;
+      }
+      .tsheet th {
+        background: #f3f6fa;
+        border: 1px solid var(--line);
+        padding: 5px;
+        font-size: 11px;
+      }
+      .tsheet td {
+        border: 1px solid #edf1f6;
+        padding: 5px;
+        text-align: center;
+      }
+      .ntpage {
+        display: flex;
+        flex-wrap: wrap;
+        page-break-after: always;
+      }
+      .ntpage.a3 {
+        width: 360mm;
+      }
+      .ntpage.a4 {
+        width: 180mm;
+      }
+      .nt {
+        width: 60mm;
+        height: 40mm;
+        border: 0.3mm dashed #b9c2cf;
+        display: flex;
+        flex-direction: column;
+        overflow: hidden;
+        break-inside: avoid;
+        page-break-inside: avoid;
+      }
+      .nt .cb {
+        height: 7mm;
+        color: #fff;
+        font-size: 3.6mm;
+        font-weight: 800;
+        display: flex;
+        align-items: center;
+        padding: 0 3mm;
+        letter-spacing: 0.05em;
+      }
+      .nt .nm {
+        flex: 1;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        line-height: 1.05;
+      }
+      .nt .nm1 {
+        font-size: 11mm;
+        font-weight: 800;
+        color: #141b24;
+        letter-spacing: 0.02em;
+      }
+      .nt .nm2 {
+        font-size: 8mm;
+        font-weight: 800;
+        color: #1d2733;
+        margin-top: 1.2mm;
+        font-feature-settings: "tnum";
+      }
+      .nt .ft {
+        height: 4mm;
+        font-size: 2.6mm;
+        color: #8a94a3;
+        text-align: center;
+      }
+      @media print {
+        body {
+          background: #fff;
+        }
+        .top,
+        .panel,
+        .noprint,
+        .menu {
+          display: none !important;
+        }
+        .wrap {
+          padding: 0;
+          max-width: none;
+        }
+        body.print-board .board {
+          border: 0;
+          padding: 0;
+        }
+        body.print-board table.seat td {
+          width: 60px;
+          height: 40px;
+        }
+        body.print-board .tagsheets,
+        body.print-board .nametags {
+          display: none !important;
+        }
+        body.print-tags .board,
+        body.print-tags .meta {
+          display: none !important;
+        }
+        body.print-tags .tagsheets {
+          display: block !important;
+        }
+        body.print-nt .board,
+        body.print-nt .meta,
+        body.print-nt .tagsheets {
+          display: none !important;
+        }
+        body.print-nt .nametags {
+          display: block !important;
+        }
+        @page {
+          size: A4 landscape;
+          margin: 8mm;
+        }
+      }
 
-td.zG{background:#fdeef7;border-color:#f5cde4}td.zG .tag{color:#db2777}
-td.zH{background:#f2f9e8;border-color:#d9edbf}td.zH .tag{color:#65a30d}
-.zsw-G{background:#db2777}.zsw-H{background:#65a30d}
-.menu button.zbtn-G{border-color:#db2777;color:#db2777}.menu button.zbtn-H{border-color:#65a30d;color:#65a30d}
-.lg .tname{cursor:pointer;border-bottom:1px dotted #8a94a3}
-.lg .tname:hover{color:var(--blue);border-color:var(--blue)}
-.lg.addz{cursor:pointer;color:var(--blue);border-style:dashed;font-weight:800}
-.lg.addz:hover{background:#eff6ff}
-</style>
-</head>
-<body>
-<div class="top">
-  <div class="t">지정좌석 로테이션 보드 <b>v2</b> <small>청은 501호 · 자동석 104 + 예비석 7 = 111석 · 6구역</small></div>
-  <div class="hint">2주 세로 이동(짝 변경) · 4주 포지션 맞교환(A↔B·C↔F·D↔E) · 3/6/9/12열 = 1줄 예비석 + 짝수줄 착석 · 1줄 모서리(1·2·14열)·15열 공석 · 11줄 교사석 · 벽기둥(1열 8~9줄, 13열 8줄)</div>
-</div>
-<div class="wrap">
-
-  <div class="panel noprint">
-    <h3>① 명단 입력 → ② 주차 선택 → ③ 좌석 생성</h3>
-    <div class="row">
-      <div class="col">
-        <label class="filebox" id="dropzone"><input type="file" id="file" accept=".xlsx,.xls,.csv">
-          <span class="big">📄 엑셀 파일을 여기로 드래그</span>
-          <span class="sm">또는 클릭하여 선택 (.xlsx) — 컬럼: 이름(필수) · 앞줄(O) · 구역(A~F) · 출결번호</span>
-        </label>
+      td.zG {
+        background: #fdeef7;
+        border-color: #f5cde4;
+      }
+      td.zG .tag {
+        color: #db2777;
+      }
+      td.zH {
+        background: #f2f9e8;
+        border-color: #d9edbf;
+      }
+      td.zH .tag {
+        color: #65a30d;
+      }
+      .zsw-G {
+        background: #db2777;
+      }
+      .zsw-H {
+        background: #65a30d;
+      }
+      .menu button.zbtn-G {
+        border-color: #db2777;
+        color: #db2777;
+      }
+      .menu button.zbtn-H {
+        border-color: #65a30d;
+        color: #65a30d;
+      }
+      .lg .tname {
+        cursor: pointer;
+        border-bottom: 1px dotted #8a94a3;
+      }
+      .lg .tname:hover {
+        color: var(--blue);
+        border-color: var(--blue);
+      }
+      .lg.addz {
+        cursor: pointer;
+        color: var(--blue);
+        border-style: dashed;
+        font-weight: 800;
+      }
+      .lg.addz:hover {
+        background: #eff6ff;
+      }
+    </style>
+  </head>
+  <body>
+    <div class="top">
+      <div class="t">
+        지정좌석 로테이션 보드 <b>v2</b>
+        <small>청은 501호 · 자동석 104 + 예비석 7 = 111석 · 6구역</small>
       </div>
-      <div class="col">
-        <textarea id="paste" placeholder="또는 엑셀에서 복사해 붙여넣기 — 한 줄에 한 명&#10;이름[TAB]앞줄(O)[TAB]구역(A~F)"></textarea>
+      <div class="hint">
+        2주 세로 이동(짝 변경) · 4주 포지션 맞교환(A↔B·C↔F·D↔E) · 3/6/9/12열 =
+        1줄 예비석 + 짝수줄 착석 · 1줄 모서리(1·2·14열)·15열 공석 · 11줄 교사석
+        · 벽기둥(1열 8~9줄, 13열 8줄)
       </div>
     </div>
-    <div class="ctrl">
-      <span>주차</span><select id="week"></select>
-      <input type="date" id="basedate" title="1주차 시작일 (선택)">
-      <button class="primary" id="gen">좌석 생성</button>
-      <input type="text" class="searchbox" id="search" placeholder="🔍 학생 검색">
-      <button class="ghost" id="printBoard" disabled>🖨 게시용 좌석표</button>
-      <button class="ghost" id="printNT" disabled>🏷 이름표 인쇄(A4/A3)</button>
-      <button class="ghost" id="printTags" disabled>🖨 선생님별 클리닉명단(지면)</button>
-      <button class="ghost" id="dl" disabled>⬇ 선생님별 클리닉명단(엑셀)</button>
+    <div class="wrap">
+      <div class="panel noprint">
+        <h3>① 명단 입력 → ② 주차 선택 → ③ 좌석 생성</h3>
+        <div class="row">
+          <div class="col">
+            <label class="filebox" id="dropzone"
+              ><input type="file" id="file" accept=".xlsx,.xls,.csv" />
+              <span class="big">📄 엑셀 파일을 여기로 드래그</span>
+              <span class="sm"
+                >또는 클릭하여 선택 (.xlsx) — 컬럼: 이름(필수) · 앞줄(O) ·
+                구역(A~F) · 출결번호</span
+              >
+            </label>
+          </div>
+          <div class="col">
+            <textarea
+              id="paste"
+              placeholder="또는 엑셀에서 복사해 붙여넣기 — 한 줄에 한 명&#10;이름[TAB]앞줄(O)[TAB]구역(A~F)"
+            ></textarea>
+          </div>
+        </div>
+        <div class="ctrl">
+          <span>주차</span
+          ><select id="week"></select>
+          <input type="date" id="basedate" title="1주차 시작일 (선택)" />
+          <button class="primary" id="gen">좌석 생성</button>
+          <input
+            type="text"
+            class="searchbox"
+            id="search"
+            placeholder="🔍 학생 검색"
+          />
+          <button class="ghost" id="printBoard" disabled>
+            🖨 게시용 좌석표
+          </button>
+          <button class="ghost" id="printNT" disabled>
+            🏷 이름표 인쇄(A4/A3)
+          </button>
+          <button class="ghost" id="printTags" disabled>
+            🖨 선생님별 클리닉명단(지면)
+          </button>
+          <button class="ghost" id="dl" disabled>
+            ⬇ 선생님별 클리닉명단(엑셀)
+          </button>
+        </div>
+        <div class="ctrl">
+          <button class="ghost" id="undo" disabled title="⌘Z / Ctrl+Z">
+            ↩ 뒤로
+          </button>
+          <button class="ghost" id="redo" disabled title="⇧⌘Z / Ctrl+Y">
+            ↪ 앞으로
+          </button>
+          <button class="ghost" id="save" disabled>💾 저장</button>
+          <label
+            class="ghost"
+            style="
+              border: 1px solid #c9d4e3;
+              border-radius: 9px;
+              padding: 7px 11px;
+              cursor: pointer;
+            "
+            >📂 불러오기<input
+              type="file"
+              id="loadf"
+              accept=".json"
+              style="display: none"
+          /></label>
+          <select id="recent" style="max-width: 230px">
+            <option value="">최근 저장 열기…</option>
+          </select>
+        </div>
+        <div class="guide">
+          <b>사용법</b> — ① 학생 칸 <b>드래그</b>: 어느 칸이든
+          이동(빈칸·예비석·공석·통행·교사석) — 학생 위 <b>가운데</b> 드롭 = 자리
+          맞교환 · <b>칸 상단(파란 띠)</b> 드롭 = 그 자리에 끼어들고 그 줄
+          뒷사람들이 한 칸씩 뒤로 밀림 ② 칸 <b>클릭</b>:
+          <b>📌 고정석 지정 / 고정 해제</b>(고정석 = 로테이션 제외, 압정 표시) ·
+          담임(구역) 변경 · 지각/결석 ③ 칸 <b>더블클릭</b>: 특이사항 수기 입력,
+          빈칸이면 학생 직접 추가 ④ <b>예비석(노란 칸)</b> = 3·6·9·12열 1줄 +
+          14열 8~10줄 — 시력 등 부득이한 학생을 드래그 배치 ⑤
+          <b>↩ 뒤로 / ↪ 앞으로</b>(⌘Z·⇧⌘Z)로 좌석 편집 취소·재실행 ⑥ 작업 후
+          <b>💾 저장</b> — 최근 10개는 목록에서 바로 열기
+        </div>
+        <div class="legend" id="legend"></div>
+        <div class="warn" id="warn"></div>
+      </div>
+
+      <div class="meta noprint" id="meta" style="display: none">
+        <div class="a" id="metaTitle"></div>
+        <div class="b" id="metaSub"></div>
+      </div>
+
+      <div class="board" id="board" style="display: none">
+        <div class="chalk">칠 판 · 앞</div>
+        <div id="grid"></div>
+      </div>
+      <div class="tagsheets" id="tagsheets"></div>
+      <div class="nametags" id="nametags"></div>
     </div>
-    <div class="ctrl">
-      <button class="ghost" id="save" disabled>💾 저장</button>
-      <label class="ghost" style="border:1px solid #c9d4e3;border-radius:9px;padding:7px 11px;cursor:pointer">📂 불러오기<input type="file" id="loadf" accept=".json" style="display:none"></label>
-      <select id="recent" style="max-width:230px"><option value="">최근 저장 열기…</option></select>
-    </div>
-    <div class="guide">
-      <b>사용법</b> — ① 학생 칸 <b>드래그</b>: 어느 칸이든 이동(빈칸·예비석·공석·통행·교사석) — 학생 위 <b>가운데</b> 드롭 = 자리 맞교환 · <b>칸 상단(파란 띠)</b> 드롭 = 그 자리에 끼어들고 그 줄 뒷사람들이 한 칸씩 뒤로 밀림 ② 칸 <b>클릭</b>: <b>📌 고정석 지정 / 고정 해제</b>(고정석 = 로테이션 제외, 압정 표시) · 담임(구역) 변경 · 지각/결석 ③ 칸 <b>더블클릭</b>: 특이사항 수기 입력, 빈칸이면 학생 직접 추가 ④ <b>예비석(노란 칸)</b> = 3·6·9·12열 1줄 + 14열 8~10줄 — 시력 등 부득이한 학생을 드래그 배치 ⑤ 작업 후 <b>💾 저장</b> — 최근 10개는 목록에서 바로 열기
-    </div>
-    <div class="legend" id="legend"></div>
-    <div class="warn" id="warn"></div>
-  </div>
 
-  <div class="meta noprint" id="meta" style="display:none">
-    <div class="a" id="metaTitle"></div><div class="b" id="metaSub"></div>
-  </div>
+    <div class="menu" id="menu"></div>
 
-  <div class="board" id="board" style="display:none">
-    <div class="chalk">칠 판 · 앞</div>
-    <div id="grid"></div>
-  </div>
-  <div class="tagsheets" id="tagsheets"></div>
-  <div class="nametags" id="nametags"></div>
-</div>
-
-<div class="menu" id="menu"></div>
-
-<script>
-/* ===== 지오메트리 (v2 확정) =====
+    <script>
+      /* ===== 지오메트리 (v2 확정) =====
    1열 1~7줄(8·9줄 기둥) · 2~10열 1~10줄 · 11·12열 1~8줄 · 13열 1~7줄(8줄 기둥) · 14·15열 1~10줄
    11줄(2~10·14~15열) 교사석 · 15열 공석 · 1줄 모서리(1·2·14열) 공석
    3·6·9·12열: 1줄 예비석 + 짝수줄(2·4·6·8·10) 착석 + 홀수줄 통행                    */
-const ROWS_R=11, COLS=15;
-const BLOCKS=[[1],[2,3,4],[5,6,7],[8,9,10],[11,12,13],[14,15]];
-const GAP_AFTER=new Set([1,4,7,10,13]);
-const ALT=new Set([3,6,9,12]);
-const DEAD=new Set(['0-1','0-2','0-13','0-14']);
-const PILLAR=new Set(['7-1','8-1','7-13']);
-const COND=new Set([]); // 조건부석 없음 (14열 8~10줄은 예비석)
-const isCond=(r,c)=>COND.has(r+'-'+c);
-function seatExists(r,c){
-  if(c===1) return r<=6;
-  if(c>=2&&c<=10) return r<=9;
-  if(c===11||c===12) return r<=7;
-  if(c===13) return r<=6;
-  if(c===14||c===15) return r<=9;
-  return false;
-}
-const isStaff=(r,c)=> r===10 && ((c>=2&&c<=10)||c>=14);
-const isPillar=(r,c)=> PILLAR.has(r+'-'+c);
-const RES2=new Set(['7-14','8-14','9-14']); // 14열 8~10줄 예비석 (수동 배치 전용)
-function isAuto(r,c){
-  if(!seatExists(r,c)||isPillar(r,c)||DEAD.has(r+'-'+c)||c===15) return false;
-  if(RES2.has(r+'-'+c)) return false;
-  if(ALT.has(c)) return r%2===1;           // 짝수줄만
-  return true;
-}
-const isReserve=(r,c)=> seatExists(r,c)&&((ALT.has(c)&&r===0)||RES2.has(r+'-'+c));
-const isPass=(r,c)=> seatExists(r,c)&&ALT.has(c)&&r>0&&r%2===0;
-const POSITIONS=[[1,2,3],[4,5],[6,7,8],[9,10],[11,12],[13,14]];
-const SWAP=[1,0,5,4,3,2];
-const CAPS=POSITIONS.map(p=>{let a=0;for(const c of p)for(let r=0;r<ROWS_R;r++)if(isAuto(r,c))a++;return a;});
-let ZONES=[
-  {code:'A',teacher:'김민섭 조교'},{code:'B',teacher:'신정인 부선생님'},
-  {code:'C',teacher:'이현성 조교'},{code:'D',teacher:'곽예준 부선생님'},
-  {code:'E',teacher:'조성호 조교장'},{code:'F',teacher:'김정원 조교'}
-];
-const ZCOLORS={A:'#16a34a',B:'#2563eb',C:'#7c3aed',D:'#d97706',E:'#ea580c',F:'#0d9488',G:'#db2777',H:'#65a30d'};
-const MAXZ=8;
-let students=[], overrides={}, uidSeq=1, lastRes=null;
-
-/* ===== 입력 ===== */
-function parseRows(rows){
-  if(!rows.length) return [];
-  let hi=-1;
-  for(let i=0;i<Math.min(rows.length,12);i++){
-    if(rows[i].some(v=>/이름|성명|name/i.test(String(v||'')))){hi=i;break;}
-  }
-  let iN,iF,iZ,iNum,iS,body;
-  if(hi>=0){
-    const head=rows[hi].map(v=>String(v||'').trim());
-    iN=head.findIndex(x=>/이름|성명|name/i.test(x));
-    iF=head.findIndex(x=>/앞줄|앞자리|front/i.test(x));
-    iZ=head.findIndex(x=>/구역|분단|zone/i.test(x));
-    iNum=head.findIndex(x=>/출결|출석|학생번호/.test(x)||x==='번호');
-    iS=head.findIndex(x=>/학교/.test(x));
-    body=rows.slice(hi+1);
-  } else { iN=0;iF=1;iZ=2;iNum=3;iS=-1;body=rows; }
-  const out=[];
-  for(const r of body){
-    const name=String(r[iN]||'').trim();
-    if(!name||/^\d+$/.test(name)) continue;
-    const fr=String((iF>=0?r[iF]:'')||'').trim();
-    const zn=String((iZ>=0?r[iZ]:'')||'').trim().toUpperCase();
-    const an=String((iNum>=0?r[iNum]:'')||'').trim().replace(/\.0$/,'');
-    const sc=String((iS>=0?r[iS]:'')||'').trim();
-    out.push({uid:uidSeq++,name,anum:an,school:sc,front:/^(O|o|ㅇ|1|Y|앞|유)/.test(fr),zone:(/^[A-H]$/.test(zn)&&ZONES.some(z=>z.code===zn))?zn:null,status:'',memo:'',manual:false,pinned:false});
-  }
-  return out;
-}
-function applyDisp(){
-  const cnt={};
-  students.forEach(s=>cnt[s.name]=(cnt[s.name]||0)+1);
-  students.forEach(s=>{
-    const ab=(s.school||'').replace(/중학교$/,'중');
-    s.disp=(cnt[s.name]>1&&ab)?`${s.name}(${ab})`:s.name;
-  });
-}
-function afterLoad(list){ students=list; overrides={}; assignZones(); alert(`명단 ${students.length}명 로드 완료 — 좌석 생성을 눌러주세요.`); }
-function loadFile(f){
-  if(!f) return;
-  if(typeof XLSX==='undefined'){ alert('엑셀 라이브러리를 불러오지 못했습니다.\n인터넷 연결을 확인한 뒤 페이지를 새로고침해 주세요.'); return; }
-  const rd=new FileReader();
-  rd.onload=ev=>{
-    try{
-      const wb=XLSX.read(new Uint8Array(ev.target.result),{type:'array'});
-      afterLoad(parseRows(XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]],{header:1,defval:''})));
-    }catch(err){ alert('엑셀 파일을 읽는 중 오류가 발생했습니다: '+err.message); }
-  };
-  rd.onerror=()=>alert('파일을 읽을 수 없습니다.');
-  rd.readAsArrayBuffer(f);
-}
-document.getElementById('file').addEventListener('change',e=>loadFile(e.target.files[0]));
-const dz=document.getElementById('dropzone');
-['dragenter','dragover'].forEach(ev=>dz.addEventListener(ev,e=>{e.preventDefault();dz.classList.add('drag');}));
-['dragleave','drop'].forEach(ev=>dz.addEventListener(ev,e=>{e.preventDefault();dz.classList.remove('drag');}));
-dz.addEventListener('drop',e=>loadFile(e.dataTransfer.files[0]));
-window.addEventListener('dragover',e=>e.preventDefault());
-window.addEventListener('drop',e=>{
-  e.preventDefault();
-  if(e.dataTransfer&&e.dataTransfer.files&&e.dataTransfer.files.length){
-    const f=e.dataTransfer.files[0];
-    if(/\.(xlsx|xls|csv)$/i.test(f.name)) loadFile(f);
-    else if(/\.json$/i.test(f.name)){ const rd=new FileReader(); rd.onload=ev=>{try{restore(JSON.parse(ev.target.result));}catch(_){alert('파일을 읽을 수 없습니다.');}}; rd.readAsText(f); }
-  }
-});
-
-/* ===== 구역 배분 ===== */
-function assignZones(){
-  const sorted=[...students].sort((a,b)=>a.name.localeCompare(b.name,'ko'));
-  if(!sorted.every(s=>s.zone)){
-    const n=sorted.length, N=ZONES.length;
-    const base=Math.floor(n/N);
-    const alloc=Array(N).fill(base);
-    const rank=z=> z.teacher.includes('곽예준')?0 : z.teacher.includes('신정인')?1 : z.teacher.includes('조성호')?2 : 3;
-    const PRIO=ZONES.map((z,i)=>i).sort((a,b)=>(rank(ZONES[a])-rank(ZONES[b]))||(a-b));
-    for(let i=0;i<n%N;i++) alloc[PRIO[i]]++;
-    let idx=0;
-    ZONES.forEach((z,zi)=>{for(let k=0;k<alloc[zi]&&idx<n;k++)sorted[idx++].zone=z.code;});
-  }
-  renumber();
-}
-function renumber(){
-  ZONES.forEach(z=>{
-    students.filter(s=>s.zone===z.code).sort((a,b)=>a.name.localeCompare(b.name,'ko'))
-      .forEach((s,i)=>{s.no=String(i+1).padStart(2,'0');});
-  });
-}
-
-/* ===== 좌석 계산 ===== */
-function computeSeats(week){
-  const v=Math.floor((week-1)/2);
-  const h=(ZONES.length===6)?Math.floor((week-1)/4)%2:0;
-  let warn='';
-  const zs=ZONES.map(z=>students.filter(s=>s.zone===z.code));
-  const seatMap={}, unplaced=[], pending=[];
-  for(const uid in overrides){
-    const s=students.find(x=>x.uid==uid);
-    if(s){s.seat=overrides[uid].slice();s.mode='fix';seatMap[s.seat[0]+'-'+s.seat[1]]=s;}
-  }
-  ZONES.forEach((z,zi)=>{
-    const pos=POSITIONS[h?SWAP[zi]:zi]||[];
-    const group=zs[zi].filter(s=>!overrides[s.uid]).sort((a,b)=>a.no-b.no);
-    const fixed=group.filter(s=>s.front), movable=group.filter(s=>!s.front);
-    const baseFree=[],condFree=[];
-    for(let r=0;r<ROWS_R;r++)for(const c of pos){
-      const k=r+'-'+c;
-      if(seatMap[k]||!isAuto(r,c))continue;
-      (isCond(r,c)?condFree:baseFree).push([r,c]);
-    }
-    const autoFree=baseFree.concat(condFree); // 기본석 소진 후에만 조건부석
-    let fi=0;
-    fixed.forEach(s=>{ if(fi<autoFree.length){s.seat=autoFree[fi++].slice();s.mode='front';seatMap[s.seat[0]+'-'+s.seat[1]]=s;} else pending.push(s); });
-    const rest=autoFree.slice(fi);
-    const mvAuto=movable.slice(0,rest.length);
-    movable.slice(rest.length).forEach(s=>pending.push(s));
-    const bycol={};
-    rest.slice(0,mvAuto.length).forEach(([r,c])=>{(bycol[c]=bycol[c]||[]).push(r);});
-    const colIdx={};pos.forEach((c,k)=>colIdx[c]=k);
-    mvAuto.forEach((s,i)=>{
-      const [r,c]=rest[i];
-      const rows=bycol[c].slice().sort((a,b)=>a-b);
-      const k=rows.length, sh=k?(v*(2+colIdx[c]))%k:0;
-      s.seat=[rows[(rows.indexOf(r)+sh)%k],c];s.mode='auto';
-      seatMap[s.seat[0]+'-'+s.seat[1]]=s;
-    });
-  });
-  if(pending.length){
-    const freeA=[],freeC=[];
-    for(let r=0;r<ROWS_R;r++)for(let c=1;c<=COLS;c++){
-      const k=r+'-'+c;
-      if(seatMap[k]||!isAuto(r,c))continue;
-      (isCond(r,c)?freeC:freeA).push([r,c]); // 예비석은 자동 배치 대상에서 완전 제외
-    }
-    let ext=0;
-    // 초과 인원 처리 순서: 곽예준 → 신정인 → 조성호 → 나머지 (가까운 자리 우선권)
-    const rank2=z=> z.teacher.includes('곽예준')?0 : z.teacher.includes('신정인')?1 : z.teacher.includes('조성호')?2 : 3;
-    const order=ZONES.map((z,i)=>i).sort((a,b)=>(rank2(ZONES[a])-rank2(ZONES[b]))||(a-b));
-    order.forEach(zi=>{
-      const z=ZONES[zi];
-      const P=pending.filter(s=>s.zone===z.code).sort((a,b)=>a.no-b.no);
-      if(!P.length)return;
-      const home=POSITIONS[h?SWAP[zi]:zi]||POSITIONS[POSITIONS.length-1];
-      const dist=c=>Math.min.apply(null,home.map(hc=>Math.abs(c-hc)));
-      // 자기 구역에서 가까운 열부터, 같은 열은 앞줄부터 → 옆 영역 마지막 학생 뒤에 구역별로 뭉쳐 배치
-      freeA.sort((s1,s2)=>(dist(s1[1])-dist(s2[1]))||(s1[1]-s2[1])||(s1[0]-s2[0]));
-      P.forEach(s=>{
-        let seat=null;
-        if(freeA.length&&dist(freeA[0][1])<=5){ seat=freeA.shift(); }           // ① 구역 인접 잔여석
-        else{
-          const cands=freeA.filter(x=>x[0]===9&&x[1]>=2&&x[1]<=5)               // ② 지정 잉여석: 10줄 2~5열
-                          .sort((a,b)=>dist(a[1])-dist(b[1]));
-          if(cands.length){ const t=cands[0]; freeA.splice(freeA.findIndex(x=>x[0]===t[0]&&x[1]===t[1]),1); seat=t; }
-          else if(freeA.length) seat=freeA.shift();                              // ③ 그 외 잔여석
-          else if(freeC.length){ freeC.sort((s1,s2)=>dist(s1[1])-dist(s2[1])); seat=freeC.shift(); } // ④ 타구역 조건부석
-        }
-        if(seat){const [r,c]=seat;s.seat=[r,c];s.mode='ext';seatMap[r+'-'+c]=s;ext++;}
-        else unplaced.push(s);
-      });
-    });
-    if(ext) warn+=`균등분배 조정: ${ext}명이 담임 구역과 가장 가까운 열에 이어서 배치되었습니다 (담임 소속·이름표 번호 유지).`;
-  }
-  if(unplaced.length) warn+=(warn?' · ':'')+`미배치 ${unplaced.length}명: ${unplaced.map(s=>s.name).join(', ')} — 예비석·빈 칸으로 드래그 배치해 주세요.`;
-  return {seatMap,v,h,warn,unplaced};
-}
-function zoneOfCol(c,h){
-  if(c===15) return ZONES[ZONES.length-1].code;
-  for(let zi=0;zi<Math.min(6,ZONES.length);zi++){ if((POSITIONS[h?SWAP[zi]:zi]||[]).includes(c)) return ZONES[zi].code; }
-  return ZONES[ZONES.length-1].code;
-}
-
-/* ===== 렌더 ===== */
-function render(){
-  if(!students.length) return;
-  const week=parseInt(document.getElementById('week').value);
-  applyDisp();
-  const res=computeSeats(week); lastRes=res; lastRes.week=week;
-  const bd=document.getElementById('basedate').value;
-  let dateStr='';
-  if(bd){const d=new Date(bd);d.setDate(d.getDate()+(week-1)*7);dateStr=` · 적용 ${d.getMonth()+1}/${d.getDate()}주`;}
-  document.getElementById('meta').style.display='flex';
-  document.getElementById('metaTitle').textContent=`${week}주차 좌석표 — 세로 로테이션 ${res.v}회 · 포지션 ${res.h?'맞교환(A↔B·C↔F·D↔E)':'홈 위치'}`;
-  document.getElementById('metaSub').textContent=`총 ${students.length}명${dateStr} · 배장윤 수학 예비고1 수·토 정규반 · 청은 501호`;
-  const lg=document.getElementById('legend');lg.innerHTML='';
-  ZONES.forEach((z,zi)=>{
-    const g=students.filter(s=>s.zone===z.code);
-    const names=g.map(s=>s.name).sort((a,b)=>a.localeCompare(b,'ko'));
-    const range=g.length?`${names[0][0]}~${names[names.length-1][0]}`:'—';
-    const el=document.createElement('div');el.className='lg';
-    el.innerHTML=`<span class="sw" style="background:${ZCOLORS[z.code]||'#475569'}"></span><b>${z.code}</b> <span class="tname" onclick="openTeacherMenu(${zi},event)">${z.teacher}</span> <small>${g.length}명 · ${range}</small>`;
-    lg.appendChild(el);
-  });
-  const add=document.createElement('div');add.className='lg addz';add.textContent='＋ 선생님 추가';add.onclick=addTeacher;lg.appendChild(add);
-  const w=document.getElementById('warn');
-  if(res.warn){w.style.display='block';w.className='warn';w.textContent='⚠ '+res.warn;}else w.style.display='none';
-  let html='<table class="seat"><tr><td class="rowhd"></td>';
-  for(let c=1;c<=COLS;c++){html+=`<td class="rowhd">${c}열</td>`;if(GAP_AFTER.has(c))html+='<td class="gapcol"></td>';}
-  html+='</tr>';
-  for(let r=0;r<ROWS_R;r++){
-    html+=`<tr><td class="rowhd">${r+1}줄${r===0?' (앞)':r===10?' (교사)':''}</td>`;
-    for(let c=1;c<=COLS;c++){
-      const s=res.seatMap[r+'-'+c];let cell;
-      if(s){
-        const stb=s.status==='지각'?'<span class="st late">지각</span>':s.status==='결석'?'<span class="st abs">결석</span>':'';
-        cell=`<td class="seatcell z${s.zone}${s.status==='결석'?' absent':''}" draggable="true" data-uid="${s.uid}" data-rc="${r}-${c}" data-name="${s.name} ${s.school||''}">${stb}<div class="tag">${s.zone}-${s.no}${s.pinned?'<span class="pin">📌</span>':''}</div><div class="nm">${s.disp||s.name}</div>${s.memo?'<span class="mm">✎</span>':''}</td>`;
+      const ROWS_R = 11,
+        COLS = 15;
+      const BLOCKS = [
+        [1],
+        [2, 3, 4],
+        [5, 6, 7],
+        [8, 9, 10],
+        [11, 12, 13],
+        [14, 15],
+      ];
+      const GAP_AFTER = new Set([1, 4, 7, 10, 13]);
+      const ALT = new Set([3, 6, 9, 12]);
+      const DEAD = new Set(["0-1", "0-2", "0-13", "0-14"]);
+      const PILLAR = new Set(["7-1", "8-1", "7-13"]);
+      const COND = new Set([]); // 조건부석 없음 (14열 8~10줄은 예비석)
+      const isCond = (r, c) => COND.has(r + "-" + c);
+      function seatExists(r, c) {
+        if (c === 1) return r <= 6;
+        if (c >= 2 && c <= 10) return r <= 9;
+        if (c === 11 || c === 12) return r <= 7;
+        if (c === 13) return r <= 6;
+        if (c === 14 || c === 15) return r <= 9;
+        return false;
       }
-      else if(isStaff(r,c)) cell=`<td class="staffseat" data-rc="${r}-${c}">교사석</td>`;
-      else if(isPillar(r,c)) cell='<td class="pillar">기둥</td>';
-      else if(!seatExists(r,c)) cell='<td class="novoid"></td>';
-      else if(c===15) cell=`<td class="deadseat" data-rc="${r}-${c}">공석</td>`;
-      else if(DEAD.has(r+'-'+c)) cell=`<td class="deadseat" data-rc="${r}-${c}">공석</td>`;
-      else if(isReserve(r,c)) cell=`<td class="reserveseat" data-rc="${r}-${c}">예비석</td>`;
-      else if(isPass(r,c)) cell=`<td class="deadseat" data-rc="${r}-${c}">통행</td>`;
-      else cell=`<td class="emptyseat" data-rc="${r}-${c}">·</td>`;
-      html+=cell;
-      if(GAP_AFTER.has(c))html+='<td class="gapcol"></td>';
-    }
-    html+='</tr>';
-  }
-  html+='</table>';
-  document.getElementById('grid').innerHTML=html;
-  document.getElementById('board').style.display='block';
-  buildSheets(week,res);
-  bindCells();
-  ['printBoard','printNT','printTags','dl','save'].forEach(id=>document.getElementById(id).disabled=false);
-}
-function buildSheets(week,res){
-  const ts=document.getElementById('tagsheets');ts.innerHTML='';
-  ZONES.forEach(z=>{
-    const g=students.filter(s=>s.zone===z.code&&s.seat).sort((a,b)=>a.seat[1]-b.seat[1]||a.seat[0]-b.seat[0]);
-    if(!g.length)return;
-    let t=`<div class="tsheet"><h4>${z.code}구역 클리닉명단 — ${z.teacher} · ${week}주차</h4><table><tr><th style="width:5%">순서</th><th style="width:10%">위치</th><th style="width:8%">이름표</th><th style="width:11%">이름</th><th style="width:9%">첨삭완료</th><th style="width:57%">학생특이사항</th></tr>`;
-    g.forEach((s,i)=>{
-      const info=[s.status,s.memo].filter(Boolean).join(' · ');
-      t+=`<tr><td>${i+1}</td><td>${s.seat[1]}열 ${s.seat[0]+1}줄${isReserve(s.seat[0],s.seat[1])?' (예비)':''}</td><td><b>${s.zone}-${s.no}</b></td><td>${s.disp||s.name}</td><td>☐</td><td style="text-align:left">${info}</td></tr>`;
-    });
-    ts.innerHTML+=t+'</table></div>';
-  });
-  const zcolor=ZCOLORS;
-  }
-function buildNametags(per,cls){
-  const zcolor=ZCOLORS;
-  const nt=document.getElementById('nametags');nt.innerHTML='';
-  const all=[...students].sort((a,b)=>a.zone.localeCompare(b.zone)||a.no-b.no);
-  for(let p=0;p<all.length;p+=per){
-    let pg=`<div class="ntpage ${cls}">`;
-    all.slice(p,p+per).forEach(s=>{
-      pg+=`<div class="nt"><div class="cb" style="background:${zcolor[s.zone]}">${s.zone}-${s.no} · ${ZONES.find(z=>z.code===s.zone).teacher.split(' ')[0]}</div><div class="nm"><div class="nm1">${s.name}</div>${s.anum?`<div class="nm2">${s.anum}</div>`:``}</div><div class="ft">배장윤 수학 · 예비고1 수·토 정규반</div></div>`;
-    });
-    nt.innerHTML+=pg+'</div>';
-  }
-}
-function setPage(sz){
-  let st=document.getElementById('pgstyle');
-  if(!st){st=document.createElement('style');st.id='pgstyle';document.head.appendChild(st);}
-  st.textContent=`@media print{@page{size:${sz};margin:8mm}}`;
-}
-/* 상단 드롭 삽입: 해당 열에서 뒤로 한 칸씩 밀기 (첫 빈 자리까지) */
-function pushInsert(src,r,c){
-  const rows=[];
-  for(let rr=r;rr<ROWS_R;rr++){ if(isAuto(rr,c)) rows.push(rr); }
-  const occ=rows.map(rr=>{const s=lastRes.seatMap[rr+'-'+c];return (s&&s.uid!==src.uid)?s:null;});
-  const g=occ.indexOf(null);
-  if(g===-1){ alert('이 줄 뒤쪽에 빈 자리가 없어 한 줄 밀기를 할 수 없습니다.'); return; }
-  for(let i=g-1;i>=0;i--){ overrides[occ[i].uid]=[rows[i+1],c]; }
-  overrides[src.uid]=[rows[0],c];
-  render();
-}
-/* ===== 셀 인터랙션 ===== */
-let dragUid=null, clickTimer=null;
-function bindCells(){
-  document.querySelectorAll('td.seatcell').forEach(td=>{
-    td.addEventListener('dragstart',e=>{dragUid=td.dataset.uid;e.dataTransfer.setData('text',dragUid);});
-    td.addEventListener('dragover',e=>{
-      e.preventDefault();
-      const rc=td.getBoundingClientRect();
-      const top=(e.clientY-rc.top)<rc.height*0.35;
-      const [r,c]=td.dataset.rc.split('-').map(Number);
-      const canPush=top&&isAuto(r,c);
-      td.classList.toggle('dragover-top',canPush);
-      td.classList.toggle('dragover',!canPush);
-    });
-    td.addEventListener('dragleave',()=>td.classList.remove('dragover','dragover-top'));
-    td.addEventListener('drop',e=>{
-      e.preventDefault();
-      const wasTop=td.classList.contains('dragover-top');
-      td.classList.remove('dragover','dragover-top');
-      const src=students.find(s=>s.uid==dragUid), dst=students.find(s=>s.uid==td.dataset.uid);
-      if(!src||!dst||src===dst)return;
-      const [r,c]=td.dataset.rc.split('-').map(Number);
-      if(wasTop&&isAuto(r,c)){ pushInsert(src,r,c); return; }
-      overrides[src.uid]=dst.seat.slice(); overrides[dst.uid]=src.seat.slice();
-      render();
-    });
-    td.addEventListener('click',e=>{
-      if(clickTimer)return;
-      clickTimer=setTimeout(()=>{clickTimer=null;openMenu(td.dataset.uid,e.clientX,e.clientY);},220);
-    });
-    td.addEventListener('dblclick',()=>{
-      clearTimeout(clickTimer);clickTimer=null;
-      const s=students.find(x=>x.uid==td.dataset.uid);
-      const m=prompt(`${s.name} 학생 특이사항 (수기 메모):`,s.memo||'');
-      if(m!==null){s.memo=m.trim();render();}
-    });
-  });
-  document.querySelectorAll('td.emptyseat,td.reserveseat,td.deadseat,td.staffseat').forEach(td=>{
-    td.addEventListener('dragover',e=>{e.preventDefault();td.classList.add('dragover');});
-    td.addEventListener('dragleave',()=>td.classList.remove('dragover'));
-    td.addEventListener('drop',e=>{
-      e.preventDefault();td.classList.remove('dragover');
-      const s=students.find(x=>x.uid==dragUid);if(!s)return;
-      const [r,c]=td.dataset.rc.split('-').map(Number);
-      overrides[s.uid]=[r,c];render();
-    });
-    td.addEventListener('dblclick',()=>{
-      const [r,c]=td.dataset.rc.split('-').map(Number);
-      const name=prompt('이 자리에 배치할 학생 이름 (수기 추가):');
-      if(!name||!name.trim())return;
-      const zone=zoneOfCol(c,lastRes?lastRes.h:0);
-      const s={uid:uidSeq++,name:name.trim(),anum:'',front:false,zone,status:'',memo:'',manual:true,pinned:false};
-      students.push(s);renumber();overrides[s.uid]=[r,c];render();
-    });
-  });
-}
-const menu=document.getElementById('menu');
-function openMenu(uid,x,y){
-  const s=students.find(x=>x.uid==uid);if(!s)return;
-  let zb='';ZONES.forEach(z=>{zb+=`<button class="zbtn-${z.code}" onclick="setZone(${uid},'${z.code}')">${z.code}</button>`;});
-  menu.innerHTML=`<div class="mh">${s.zone}-${s.no} ${s.name} <span style="color:#8a94a3;font-weight:500">· ${ZONES.find(z=>z.code===s.zone).teacher}</span></div>
+      const isStaff = (r, c) => r === 10 && ((c >= 2 && c <= 10) || c >= 14);
+      const isPillar = (r, c) => PILLAR.has(r + "-" + c);
+      const RES2 = new Set(["7-14", "8-14", "9-14"]); // 14열 8~10줄 예비석 (수동 배치 전용)
+      function isAuto(r, c) {
+        if (
+          !seatExists(r, c) ||
+          isPillar(r, c) ||
+          DEAD.has(r + "-" + c) ||
+          c === 15
+        )
+          return false;
+        if (RES2.has(r + "-" + c)) return false;
+        if (ALT.has(c)) return r % 2 === 1; // 짝수줄만
+        return true;
+      }
+      const isReserve = (r, c) =>
+        seatExists(r, c) && ((ALT.has(c) && r === 0) || RES2.has(r + "-" + c));
+      const isPass = (r, c) =>
+        seatExists(r, c) && ALT.has(c) && r > 0 && r % 2 === 0;
+      const POSITIONS = [
+        [1, 2, 3],
+        [4, 5],
+        [6, 7, 8],
+        [9, 10],
+        [11, 12],
+        [13, 14],
+      ];
+      const SWAP = [1, 0, 5, 4, 3, 2];
+      const CAPS = POSITIONS.map((p) => {
+        let a = 0;
+        for (const c of p)
+          for (let r = 0; r < ROWS_R; r++) if (isAuto(r, c)) a++;
+        return a;
+      });
+      let ZONES = [
+        { code: "A", teacher: "김민섭 조교" },
+        { code: "B", teacher: "신정인 부선생님" },
+        { code: "C", teacher: "이현성 조교" },
+        { code: "D", teacher: "곽예준 부선생님" },
+        { code: "E", teacher: "조성호 조교장" },
+        { code: "F", teacher: "김정원 조교" },
+      ];
+      const ZCOLORS = {
+        A: "#16a34a",
+        B: "#2563eb",
+        C: "#7c3aed",
+        D: "#d97706",
+        E: "#ea580c",
+        F: "#0d9488",
+        G: "#db2777",
+        H: "#65a30d",
+      };
+      const MAXZ = 8;
+      let students = [],
+        overrides = {},
+        uidSeq = 1,
+        lastRes = null;
+      /* ===== 실행 취소 / 다시 실행 ===== */
+      const HIST_MAX = 50;
+      let histPast = [],
+        histFuture = [],
+        histQuiet = false;
+      function snapState() {
+        return {
+          students: JSON.parse(JSON.stringify(students)),
+          overrides: JSON.parse(JSON.stringify(overrides)),
+          zones: JSON.parse(JSON.stringify(ZONES)),
+          uidSeq,
+          week: document.getElementById("week").value,
+          basedate: document.getElementById("basedate").value,
+        };
+      }
+      function applySnap(s) {
+        histQuiet = true;
+        students = s.students;
+        overrides = s.overrides;
+        ZONES = s.zones;
+        uidSeq = s.uidSeq;
+        if (s.week != null) document.getElementById("week").value = s.week;
+        if (s.basedate != null)
+          document.getElementById("basedate").value = s.basedate;
+        renumber();
+        render();
+        histQuiet = false;
+        updateHistBtns();
+      }
+      function pushHistory() {
+        if (histQuiet || !students.length) return;
+        histPast.push(snapState());
+        if (histPast.length > HIST_MAX) histPast.shift();
+        histFuture = [];
+        updateHistBtns();
+      }
+      function clearHistory() {
+        histPast = [];
+        histFuture = [];
+        updateHistBtns();
+      }
+      function undo() {
+        if (!histPast.length) return;
+        histFuture.push(snapState());
+        applySnap(histPast.pop());
+      }
+      function redo() {
+        if (!histFuture.length) return;
+        histPast.push(snapState());
+        applySnap(histFuture.pop());
+      }
+      function updateHistBtns() {
+        const u = document.getElementById("undo"),
+          r = document.getElementById("redo");
+        if (u) u.disabled = !histPast.length;
+        if (r) r.disabled = !histFuture.length;
+      }
+
+      /* ===== 입력 ===== */
+      function parseRows(rows) {
+        if (!rows.length) return [];
+        let hi = -1;
+        for (let i = 0; i < Math.min(rows.length, 12); i++) {
+          if (rows[i].some((v) => /이름|성명|name/i.test(String(v || "")))) {
+            hi = i;
+            break;
+          }
+        }
+        let iN, iF, iZ, iNum, iS, body;
+        if (hi >= 0) {
+          const head = rows[hi].map((v) => String(v || "").trim());
+          iN = head.findIndex((x) => /이름|성명|name/i.test(x));
+          iF = head.findIndex((x) => /앞줄|앞자리|front/i.test(x));
+          iZ = head.findIndex((x) => /구역|분단|zone/i.test(x));
+          iNum = head.findIndex(
+            (x) => /출결|출석|학생번호/.test(x) || x === "번호",
+          );
+          iS = head.findIndex((x) => /학교/.test(x));
+          body = rows.slice(hi + 1);
+        } else {
+          iN = 0;
+          iF = 1;
+          iZ = 2;
+          iNum = 3;
+          iS = -1;
+          body = rows;
+        }
+        const out = [];
+        for (const r of body) {
+          const name = String(r[iN] || "").trim();
+          if (!name || /^\d+$/.test(name)) continue;
+          const fr = String((iF >= 0 ? r[iF] : "") || "").trim();
+          const zn = String((iZ >= 0 ? r[iZ] : "") || "")
+            .trim()
+            .toUpperCase();
+          const an = String((iNum >= 0 ? r[iNum] : "") || "")
+            .trim()
+            .replace(/\.0$/, "");
+          const sc = String((iS >= 0 ? r[iS] : "") || "").trim();
+          out.push({
+            uid: uidSeq++,
+            name,
+            anum: an,
+            school: sc,
+            front: /^(O|o|ㅇ|1|Y|앞|유)/.test(fr),
+            zone:
+              /^[A-H]$/.test(zn) && ZONES.some((z) => z.code === zn)
+                ? zn
+                : null,
+            status: "",
+            memo: "",
+            manual: false,
+            pinned: false,
+          });
+        }
+        return out;
+      }
+      function applyDisp() {
+        const cnt = {};
+        students.forEach((s) => (cnt[s.name] = (cnt[s.name] || 0) + 1));
+        students.forEach((s) => {
+          const ab = (s.school || "").replace(/중학교$/, "중");
+          s.disp = cnt[s.name] > 1 && ab ? `${s.name}(${ab})` : s.name;
+        });
+      }
+      function afterLoad(list) {
+        students = list;
+        overrides = {};
+        lastRes = null;
+        clearHistory();
+        assignZones();
+        alert(`명단 ${students.length}명 로드 완료 — 좌석 생성을 눌러주세요.`);
+      }
+      function loadFile(f) {
+        if (!f) return;
+        if (typeof XLSX === "undefined") {
+          alert(
+            "엑셀 라이브러리를 불러오지 못했습니다.\n인터넷 연결을 확인한 뒤 페이지를 새로고침해 주세요.",
+          );
+          return;
+        }
+        const rd = new FileReader();
+        rd.onload = (ev) => {
+          try {
+            const wb = XLSX.read(new Uint8Array(ev.target.result), {
+              type: "array",
+            });
+            afterLoad(
+              parseRows(
+                XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]], {
+                  header: 1,
+                  defval: "",
+                }),
+              ),
+            );
+          } catch (err) {
+            alert("엑셀 파일을 읽는 중 오류가 발생했습니다: " + err.message);
+          }
+        };
+        rd.onerror = () => alert("파일을 읽을 수 없습니다.");
+        rd.readAsArrayBuffer(f);
+      }
+      document
+        .getElementById("file")
+        .addEventListener("change", (e) => loadFile(e.target.files[0]));
+      const dz = document.getElementById("dropzone");
+      ["dragenter", "dragover"].forEach((ev) =>
+        dz.addEventListener(ev, (e) => {
+          e.preventDefault();
+          dz.classList.add("drag");
+        }),
+      );
+      ["dragleave", "drop"].forEach((ev) =>
+        dz.addEventListener(ev, (e) => {
+          e.preventDefault();
+          dz.classList.remove("drag");
+        }),
+      );
+      dz.addEventListener("drop", (e) => loadFile(e.dataTransfer.files[0]));
+      window.addEventListener("dragover", (e) => e.preventDefault());
+      window.addEventListener("drop", (e) => {
+        e.preventDefault();
+        if (
+          e.dataTransfer &&
+          e.dataTransfer.files &&
+          e.dataTransfer.files.length
+        ) {
+          const f = e.dataTransfer.files[0];
+          if (/\.(xlsx|xls|csv)$/i.test(f.name)) loadFile(f);
+          else if (/\.json$/i.test(f.name)) {
+            const rd = new FileReader();
+            rd.onload = (ev) => {
+              try {
+                restore(JSON.parse(ev.target.result));
+              } catch (_) {
+                alert("파일을 읽을 수 없습니다.");
+              }
+            };
+            rd.readAsText(f);
+          }
+        }
+      });
+
+      /* ===== 구역 배분 ===== */
+      function assignZones() {
+        const sorted = [...students].sort((a, b) =>
+          a.name.localeCompare(b.name, "ko"),
+        );
+        if (!sorted.every((s) => s.zone)) {
+          const n = sorted.length,
+            N = ZONES.length;
+          const base = Math.floor(n / N);
+          const alloc = Array(N).fill(base);
+          const rank = (z) =>
+            z.teacher.includes("곽예준")
+              ? 0
+              : z.teacher.includes("신정인")
+                ? 1
+                : z.teacher.includes("조성호")
+                  ? 2
+                  : 3;
+          const PRIO = ZONES.map((z, i) => i).sort(
+            (a, b) => rank(ZONES[a]) - rank(ZONES[b]) || a - b,
+          );
+          for (let i = 0; i < n % N; i++) alloc[PRIO[i]]++;
+          let idx = 0;
+          ZONES.forEach((z, zi) => {
+            for (let k = 0; k < alloc[zi] && idx < n; k++)
+              sorted[idx++].zone = z.code;
+          });
+        }
+        renumber();
+      }
+      function renumber() {
+        ZONES.forEach((z) => {
+          students
+            .filter((s) => s.zone === z.code)
+            .sort((a, b) => a.name.localeCompare(b.name, "ko"))
+            .forEach((s, i) => {
+              s.no = String(i + 1).padStart(2, "0");
+            });
+        });
+      }
+
+      /* ===== 좌석 계산 ===== */
+      function computeSeats(week) {
+        const v = Math.floor((week - 1) / 2);
+        const h = ZONES.length === 6 ? Math.floor((week - 1) / 4) % 2 : 0;
+        let warn = "";
+        const zs = ZONES.map((z) => students.filter((s) => s.zone === z.code));
+        const seatMap = {},
+          unplaced = [],
+          pending = [];
+        for (const uid in overrides) {
+          const s = students.find((x) => x.uid == uid);
+          if (s) {
+            s.seat = overrides[uid].slice();
+            s.mode = "fix";
+            seatMap[s.seat[0] + "-" + s.seat[1]] = s;
+          }
+        }
+        ZONES.forEach((z, zi) => {
+          const pos = POSITIONS[h ? SWAP[zi] : zi] || [];
+          const group = zs[zi]
+            .filter((s) => !overrides[s.uid])
+            .sort((a, b) => a.no - b.no);
+          const fixed = group.filter((s) => s.front),
+            movable = group.filter((s) => !s.front);
+          const baseFree = [],
+            condFree = [];
+          for (let r = 0; r < ROWS_R; r++)
+            for (const c of pos) {
+              const k = r + "-" + c;
+              if (seatMap[k] || !isAuto(r, c)) continue;
+              (isCond(r, c) ? condFree : baseFree).push([r, c]);
+            }
+          const autoFree = baseFree.concat(condFree); // 기본석 소진 후에만 조건부석
+          let fi = 0;
+          fixed.forEach((s) => {
+            if (fi < autoFree.length) {
+              s.seat = autoFree[fi++].slice();
+              s.mode = "front";
+              seatMap[s.seat[0] + "-" + s.seat[1]] = s;
+            } else pending.push(s);
+          });
+          const rest = autoFree.slice(fi);
+          const mvAuto = movable.slice(0, rest.length);
+          movable.slice(rest.length).forEach((s) => pending.push(s));
+          const bycol = {};
+          rest.slice(0, mvAuto.length).forEach(([r, c]) => {
+            (bycol[c] = bycol[c] || []).push(r);
+          });
+          const colIdx = {};
+          pos.forEach((c, k) => (colIdx[c] = k));
+          mvAuto.forEach((s, i) => {
+            const [r, c] = rest[i];
+            const rows = bycol[c].slice().sort((a, b) => a - b);
+            const k = rows.length,
+              sh = k ? (v * (2 + colIdx[c])) % k : 0;
+            s.seat = [rows[(rows.indexOf(r) + sh) % k], c];
+            s.mode = "auto";
+            seatMap[s.seat[0] + "-" + s.seat[1]] = s;
+          });
+        });
+        if (pending.length) {
+          const freeA = [],
+            freeC = [];
+          for (let r = 0; r < ROWS_R; r++)
+            for (let c = 1; c <= COLS; c++) {
+              const k = r + "-" + c;
+              if (seatMap[k] || !isAuto(r, c)) continue;
+              (isCond(r, c) ? freeC : freeA).push([r, c]); // 예비석은 자동 배치 대상에서 완전 제외
+            }
+          let ext = 0;
+          // 초과 인원 처리 순서: 곽예준 → 신정인 → 조성호 → 나머지 (가까운 자리 우선권)
+          const rank2 = (z) =>
+            z.teacher.includes("곽예준")
+              ? 0
+              : z.teacher.includes("신정인")
+                ? 1
+                : z.teacher.includes("조성호")
+                  ? 2
+                  : 3;
+          const order = ZONES.map((z, i) => i).sort(
+            (a, b) => rank2(ZONES[a]) - rank2(ZONES[b]) || a - b,
+          );
+          order.forEach((zi) => {
+            const z = ZONES[zi];
+            const P = pending
+              .filter((s) => s.zone === z.code)
+              .sort((a, b) => a.no - b.no);
+            if (!P.length) return;
+            const home =
+              POSITIONS[h ? SWAP[zi] : zi] || POSITIONS[POSITIONS.length - 1];
+            const dist = (c) =>
+              Math.min.apply(
+                null,
+                home.map((hc) => Math.abs(c - hc)),
+              );
+            // 자기 구역에서 가까운 열부터, 같은 열은 앞줄부터 → 옆 영역 마지막 학생 뒤에 구역별로 뭉쳐 배치
+            freeA.sort(
+              (s1, s2) =>
+                dist(s1[1]) - dist(s2[1]) || s1[1] - s2[1] || s1[0] - s2[0],
+            );
+            P.forEach((s) => {
+              let seat = null;
+              if (freeA.length && dist(freeA[0][1]) <= 5) {
+                seat = freeA.shift();
+              } // ① 구역 인접 잔여석
+              else {
+                const cands = freeA
+                  .filter((x) => x[0] === 9 && x[1] >= 2 && x[1] <= 5) // ② 지정 잉여석: 10줄 2~5열
+                  .sort((a, b) => dist(a[1]) - dist(b[1]));
+                if (cands.length) {
+                  const t = cands[0];
+                  freeA.splice(
+                    freeA.findIndex((x) => x[0] === t[0] && x[1] === t[1]),
+                    1,
+                  );
+                  seat = t;
+                } else if (freeA.length)
+                  seat = freeA.shift(); // ③ 그 외 잔여석
+                else if (freeC.length) {
+                  freeC.sort((s1, s2) => dist(s1[1]) - dist(s2[1]));
+                  seat = freeC.shift();
+                } // ④ 타구역 조건부석
+              }
+              if (seat) {
+                const [r, c] = seat;
+                s.seat = [r, c];
+                s.mode = "ext";
+                seatMap[r + "-" + c] = s;
+                ext++;
+              } else unplaced.push(s);
+            });
+          });
+          if (ext)
+            warn += `균등분배 조정: ${ext}명이 담임 구역과 가장 가까운 열에 이어서 배치되었습니다 (담임 소속·이름표 번호 유지).`;
+        }
+        if (unplaced.length)
+          warn +=
+            (warn ? " · " : "") +
+            `미배치 ${unplaced.length}명: ${unplaced.map((s) => s.name).join(", ")} — 예비석·빈 칸으로 드래그 배치해 주세요.`;
+        return { seatMap, v, h, warn, unplaced };
+      }
+      function zoneOfCol(c, h) {
+        if (c === 15) return ZONES[ZONES.length - 1].code;
+        for (let zi = 0; zi < Math.min(6, ZONES.length); zi++) {
+          if ((POSITIONS[h ? SWAP[zi] : zi] || []).includes(c))
+            return ZONES[zi].code;
+        }
+        return ZONES[ZONES.length - 1].code;
+      }
+
+      /* ===== 렌더 ===== */
+      function render() {
+        if (!students.length) return;
+        const week = parseInt(document.getElementById("week").value);
+        applyDisp();
+        const res = computeSeats(week);
+        lastRes = res;
+        lastRes.week = week;
+        const bd = document.getElementById("basedate").value;
+        let dateStr = "";
+        if (bd) {
+          const d = new Date(bd);
+          d.setDate(d.getDate() + (week - 1) * 7);
+          dateStr = ` · 적용 ${d.getMonth() + 1}/${d.getDate()}주`;
+        }
+        document.getElementById("meta").style.display = "flex";
+        document.getElementById("metaTitle").textContent =
+          `${week}주차 좌석표 — 세로 로테이션 ${res.v}회 · 포지션 ${res.h ? "맞교환(A↔B·C↔F·D↔E)" : "홈 위치"}`;
+        document.getElementById("metaSub").textContent =
+          `총 ${students.length}명${dateStr} · 배장윤 수학 예비고1 수·토 정규반 · 청은 501호`;
+        const lg = document.getElementById("legend");
+        lg.innerHTML = "";
+        ZONES.forEach((z, zi) => {
+          const g = students.filter((s) => s.zone === z.code);
+          const names = g
+            .map((s) => s.name)
+            .sort((a, b) => a.localeCompare(b, "ko"));
+          const range = g.length
+            ? `${names[0][0]}~${names[names.length - 1][0]}`
+            : "—";
+          const el = document.createElement("div");
+          el.className = "lg";
+          el.innerHTML = `<span class="sw" style="background:${ZCOLORS[z.code] || "#475569"}"></span><b>${z.code}</b> <span class="tname" onclick="openTeacherMenu(${zi},event)">${z.teacher}</span> <small>${g.length}명 · ${range}</small>`;
+          lg.appendChild(el);
+        });
+        const add = document.createElement("div");
+        add.className = "lg addz";
+        add.textContent = "＋ 선생님 추가";
+        add.onclick = addTeacher;
+        lg.appendChild(add);
+        const w = document.getElementById("warn");
+        if (res.warn) {
+          w.style.display = "block";
+          w.className = "warn";
+          w.textContent = "⚠ " + res.warn;
+        } else w.style.display = "none";
+        let html = '<table class="seat"><tr><td class="rowhd"></td>';
+        for (let c = 1; c <= COLS; c++) {
+          html += `<td class="rowhd">${c}열</td>`;
+          if (GAP_AFTER.has(c)) html += '<td class="gapcol"></td>';
+        }
+        html += "</tr>";
+        for (let r = 0; r < ROWS_R; r++) {
+          html += `<tr><td class="rowhd">${r + 1}줄${r === 0 ? " (앞)" : r === 10 ? " (교사)" : ""}</td>`;
+          for (let c = 1; c <= COLS; c++) {
+            const s = res.seatMap[r + "-" + c];
+            let cell;
+            if (s) {
+              const stb =
+                s.status === "지각"
+                  ? '<span class="st late">지각</span>'
+                  : s.status === "결석"
+                    ? '<span class="st abs">결석</span>'
+                    : "";
+              cell = `<td class="seatcell z${s.zone}${s.status === "결석" ? " absent" : ""}" draggable="true" data-uid="${s.uid}" data-rc="${r}-${c}" data-name="${s.name} ${s.school || ""}">${stb}<div class="tag">${s.zone}-${s.no}${s.pinned ? '<span class="pin">📌</span>' : ""}</div><div class="nm">${s.disp || s.name}</div>${s.memo ? '<span class="mm">✎</span>' : ""}</td>`;
+            } else if (isStaff(r, c))
+              cell = `<td class="staffseat" data-rc="${r}-${c}">교사석</td>`;
+            else if (isPillar(r, c)) cell = '<td class="pillar">기둥</td>';
+            else if (!seatExists(r, c)) cell = '<td class="novoid"></td>';
+            else if (c === 15)
+              cell = `<td class="deadseat" data-rc="${r}-${c}">공석</td>`;
+            else if (DEAD.has(r + "-" + c))
+              cell = `<td class="deadseat" data-rc="${r}-${c}">공석</td>`;
+            else if (isReserve(r, c))
+              cell = `<td class="reserveseat" data-rc="${r}-${c}">예비석</td>`;
+            else if (isPass(r, c))
+              cell = `<td class="deadseat" data-rc="${r}-${c}">통행</td>`;
+            else cell = `<td class="emptyseat" data-rc="${r}-${c}">·</td>`;
+            html += cell;
+            if (GAP_AFTER.has(c)) html += '<td class="gapcol"></td>';
+          }
+          html += "</tr>";
+        }
+        html += "</table>";
+        document.getElementById("grid").innerHTML = html;
+        document.getElementById("board").style.display = "block";
+        buildSheets(week, res);
+        bindCells();
+        ["printBoard", "printNT", "printTags", "dl", "save"].forEach(
+          (id) => (document.getElementById(id).disabled = false),
+        );
+        updateHistBtns();
+      }
+      function buildSheets(week, res) {
+        const ts = document.getElementById("tagsheets");
+        ts.innerHTML = "";
+        ZONES.forEach((z) => {
+          const g = students
+            .filter((s) => s.zone === z.code && s.seat)
+            .sort((a, b) => a.seat[1] - b.seat[1] || a.seat[0] - b.seat[0]);
+          if (!g.length) return;
+          let t = `<div class="tsheet"><h4>${z.code}구역 클리닉명단 — ${z.teacher} · ${week}주차</h4><table><tr><th style="width:5%">순서</th><th style="width:10%">위치</th><th style="width:8%">이름표</th><th style="width:11%">이름</th><th style="width:9%">첨삭완료</th><th style="width:57%">학생특이사항</th></tr>`;
+          g.forEach((s, i) => {
+            const info = [s.status, s.memo].filter(Boolean).join(" · ");
+            t += `<tr><td>${i + 1}</td><td>${s.seat[1]}열 ${s.seat[0] + 1}줄${isReserve(s.seat[0], s.seat[1]) ? " (예비)" : ""}</td><td><b>${s.zone}-${s.no}</b></td><td>${s.disp || s.name}</td><td>☐</td><td style="text-align:left">${info}</td></tr>`;
+          });
+          ts.innerHTML += t + "</table></div>";
+        });
+        const zcolor = ZCOLORS;
+      }
+      function buildNametags(per, cls) {
+        const zcolor = ZCOLORS;
+        const nt = document.getElementById("nametags");
+        nt.innerHTML = "";
+        const all = [...students].sort(
+          (a, b) => a.zone.localeCompare(b.zone) || a.no - b.no,
+        );
+        for (let p = 0; p < all.length; p += per) {
+          let pg = `<div class="ntpage ${cls}">`;
+          all.slice(p, p + per).forEach((s) => {
+            const z = ZONES.find((zz) => zz.code === s.zone);
+            const t = (z && z.teacher) || "";
+            const suffix = t.includes("조교")
+              ? "A"
+              : t.includes("선생님")
+                ? "T"
+                : "";
+            const teacherLabel = t.split(" ")[0] + suffix;
+            pg += `<div class="nt"><div class="cb" style="background:${zcolor[s.zone]}">${s.zone}-${s.no} · ${teacherLabel}</div><div class="nm"><div class="nm1">${s.name}</div>${s.anum ? `<div class="nm2">${s.anum}</div>` : ``}</div><div class="ft">배장윤 수학 · 예비고1 수·토 정규반</div></div>`;
+          });
+          nt.innerHTML += pg + "</div>";
+        }
+      }
+      function setPage(sz) {
+        let st = document.getElementById("pgstyle");
+        if (!st) {
+          st = document.createElement("style");
+          st.id = "pgstyle";
+          document.head.appendChild(st);
+        }
+        st.textContent = `@media print{@page{size:${sz};margin:8mm}}`;
+      }
+      /* 상단 드롭 삽입: 해당 열에서 뒤로 한 칸씩 밀기 (첫 빈 자리까지) */
+      function pushInsert(src, r, c) {
+        const rows = [];
+        for (let rr = r; rr < ROWS_R; rr++) {
+          if (isAuto(rr, c)) rows.push(rr);
+        }
+        const occ = rows.map((rr) => {
+          const s = lastRes.seatMap[rr + "-" + c];
+          return s && s.uid !== src.uid ? s : null;
+        });
+        const g = occ.indexOf(null);
+        if (g === -1) {
+          alert("이 줄 뒤쪽에 빈 자리가 없어 한 줄 밀기를 할 수 없습니다.");
+          return;
+        }
+        pushHistory();
+        for (let i = g - 1; i >= 0; i--) {
+          overrides[occ[i].uid] = [rows[i + 1], c];
+        }
+        overrides[src.uid] = [rows[0], c];
+        render();
+      }
+      /* ===== 셀 인터랙션 ===== */
+      let dragUid = null,
+        clickTimer = null;
+      function bindCells() {
+        document.querySelectorAll("td.seatcell").forEach((td) => {
+          td.addEventListener("dragstart", (e) => {
+            dragUid = td.dataset.uid;
+            e.dataTransfer.setData("text", dragUid);
+          });
+          td.addEventListener("dragover", (e) => {
+            e.preventDefault();
+            const rc = td.getBoundingClientRect();
+            const top = e.clientY - rc.top < rc.height * 0.35;
+            const [r, c] = td.dataset.rc.split("-").map(Number);
+            const canPush = top && isAuto(r, c);
+            td.classList.toggle("dragover-top", canPush);
+            td.classList.toggle("dragover", !canPush);
+          });
+          td.addEventListener("dragleave", () =>
+            td.classList.remove("dragover", "dragover-top"),
+          );
+          td.addEventListener("drop", (e) => {
+            e.preventDefault();
+            const wasTop = td.classList.contains("dragover-top");
+            td.classList.remove("dragover", "dragover-top");
+            const src = students.find((s) => s.uid == dragUid),
+              dst = students.find((s) => s.uid == td.dataset.uid);
+            if (!src || !dst || src === dst) return;
+            const [r, c] = td.dataset.rc.split("-").map(Number);
+            if (wasTop && isAuto(r, c)) {
+              pushInsert(src, r, c);
+              return;
+            }
+            pushHistory();
+            overrides[src.uid] = dst.seat.slice();
+            overrides[dst.uid] = src.seat.slice();
+            render();
+          });
+          td.addEventListener("click", (e) => {
+            if (clickTimer) return;
+            clickTimer = setTimeout(() => {
+              clickTimer = null;
+              openMenu(td.dataset.uid, e.clientX, e.clientY);
+            }, 220);
+          });
+          td.addEventListener("dblclick", () => {
+            clearTimeout(clickTimer);
+            clickTimer = null;
+            const s = students.find((x) => x.uid == td.dataset.uid);
+            const m = prompt(
+              `${s.name} 학생 특이사항 (수기 메모):`,
+              s.memo || "",
+            );
+            if (m !== null) {
+              pushHistory();
+              s.memo = m.trim();
+              render();
+            }
+          });
+        });
+        document
+          .querySelectorAll(
+            "td.emptyseat,td.reserveseat,td.deadseat,td.staffseat",
+          )
+          .forEach((td) => {
+            td.addEventListener("dragover", (e) => {
+              e.preventDefault();
+              td.classList.add("dragover");
+            });
+            td.addEventListener("dragleave", () =>
+              td.classList.remove("dragover"),
+            );
+            td.addEventListener("drop", (e) => {
+              e.preventDefault();
+              td.classList.remove("dragover");
+              const s = students.find((x) => x.uid == dragUid);
+              if (!s) return;
+              const [r, c] = td.dataset.rc.split("-").map(Number);
+              pushHistory();
+              overrides[s.uid] = [r, c];
+              render();
+            });
+            td.addEventListener("dblclick", () => {
+              const [r, c] = td.dataset.rc.split("-").map(Number);
+              const name = prompt("이 자리에 배치할 학생 이름 (수기 추가):");
+              if (!name || !name.trim()) return;
+              const zone = zoneOfCol(c, lastRes ? lastRes.h : 0);
+              pushHistory();
+              const s = {
+                uid: uidSeq++,
+                name: name.trim(),
+                anum: "",
+                front: false,
+                zone,
+                status: "",
+                memo: "",
+                manual: true,
+                pinned: false,
+              };
+              students.push(s);
+              renumber();
+              overrides[s.uid] = [r, c];
+              render();
+            });
+          });
+      }
+      const menu = document.getElementById("menu");
+      function openMenu(uid, x, y) {
+        const s = students.find((x) => x.uid == uid);
+        if (!s) return;
+        let zb = "";
+        ZONES.forEach((z) => {
+          zb += `<button class="zbtn-${z.code}" onclick="setZone(${uid},'${z.code}')">${z.code}</button>`;
+        });
+        menu.innerHTML = `<div class="mh">${s.zone}-${s.no} ${s.name} <span style="color:#8a94a3;font-weight:500">· ${ZONES.find((z) => z.code === s.zone).teacher}</span></div>
     <div class="grp">고정석</div><div class="btns">
-      ${s.pinned?`<button onclick="unpin(${uid})">고정 해제(자동 배치)</button>`:`<button onclick="pin(${uid})">📌 고정석 지정</button>`}
+      ${s.pinned ? `<button onclick="unpin(${uid})">고정 해제(자동 배치)</button>` : `<button onclick="pin(${uid})">📌 고정석 지정</button>`}
     </div>
     <div class="grp">담임(구역) 변경</div><div class="btns">${zb}</div>
     <div class="grp">출결</div><div class="btns">
@@ -563,146 +1583,349 @@ function openMenu(uid,x,y){
       <button onclick="setStatus(${uid},'결석')">결석</button>
       <button onclick="setStatus(${uid},'')">정상</button></div>
     <div class="grp">기타</div><div class="btns">
-      ${s.manual?`<button onclick="removeStu(${uid})" style="color:#b91c1c;border-color:#fecaca">명단에서 제거</button>`:''}
+      ${s.manual ? `<button onclick="removeStu(${uid})" style="color:#b91c1c;border-color:#fecaca">명단에서 제거</button>` : ""}
       <button onclick="closeMenu()">닫기</button></div>`;
-  menu.style.display='block';
-  menu.style.left=Math.min(x,innerWidth-250)+'px';
-  menu.style.top=Math.min(y,innerHeight-260)+'px';
-}
-window.pin=uid=>{const s=students.find(x=>x.uid==uid);if(s&&s.seat){s.pinned=true;overrides[uid]=s.seat.slice();closeMenu();render();}};
-window.unpin=uid=>{const s=students.find(x=>x.uid==uid);if(s){s.pinned=false;delete overrides[uid];closeMenu();render();}};
-window.openTeacherMenu=(zi,e)=>{
-  e.stopPropagation();
-  const z=ZONES[zi], cnt=students.filter(s=>s.zone===z.code).length;
-  menu.innerHTML=`<div class="mh">${z.code}구역 · ${z.teacher} <span style="color:#8a94a3;font-weight:500">· ${cnt}명</span></div>
+        menu.style.display = "block";
+        menu.style.left = Math.min(x, innerWidth - 250) + "px";
+        menu.style.top = Math.min(y, innerHeight - 260) + "px";
+      }
+      window.pin = (uid) => {
+        const s = students.find((x) => x.uid == uid);
+        if (s && s.seat) {
+          pushHistory();
+          s.pinned = true;
+          overrides[uid] = s.seat.slice();
+          closeMenu();
+          render();
+        }
+      };
+      window.unpin = (uid) => {
+        const s = students.find((x) => x.uid == uid);
+        if (s) {
+          pushHistory();
+          s.pinned = false;
+          delete overrides[uid];
+          closeMenu();
+          render();
+        }
+      };
+      window.openTeacherMenu = (zi, e) => {
+        e.stopPropagation();
+        const z = ZONES[zi],
+          cnt = students.filter((s) => s.zone === z.code).length;
+        menu.innerHTML = `<div class="mh">${z.code}구역 · ${z.teacher} <span style="color:#8a94a3;font-weight:500">· ${cnt}명</span></div>
     <div class="btns">
       <button onclick="renameTeacher(${zi})">이름 변경</button>
       <button onclick="removeTeacher(${zi})" style="color:#b91c1c;border-color:#fecaca">구역 삭제</button>
       <button onclick="closeMenu()">닫기</button></div>`;
-  menu.style.display='block';
-  menu.style.left=Math.min(e.clientX,innerWidth-250)+'px';
-  menu.style.top=Math.min(e.clientY,innerHeight-160)+'px';
-};
-window.renameTeacher=zi=>{
-  const nm=prompt('담임 이름 (직함 포함):',ZONES[zi].teacher);
-  if(nm&&nm.trim())ZONES[zi].teacher=nm.trim();
-  closeMenu();render();
-};
-window.removeTeacher=zi=>{
-  if(ZONES.length<=2){alert('구역은 최소 2개가 필요합니다.');return;}
-  const z=ZONES[zi];
-  if(!confirm(`${z.code}구역(${z.teacher})을 삭제합니다.\n전체 학생을 ${ZONES.length-1}개 구역으로 균등 재배분합니다. 진행할까요?`))return;
-  ZONES.splice(zi,1);
-  ZONES.forEach((zz,i)=>zz.code=String.fromCharCode(65+i));
-  students.forEach(s=>s.zone=null);
-  closeMenu();assignZones();render();
-};
-window.addTeacher=()=>{
-  if(ZONES.length>=MAXZ){alert('구역은 최대 '+MAXZ+'개까지 지원합니다.');return;}
-  const nm=prompt('추가할 선생님 이름 (직함 포함):');
-  if(!nm||!nm.trim())return;
-  ZONES.push({code:String.fromCharCode(65+ZONES.length),teacher:nm.trim()});
-  if(students.length&&confirm('전체 학생을 '+ZONES.length+'개 구역으로 균등 재배분할까요?\n(취소 = 새 구역은 비워두고 드래그·메뉴로 지정)')){
-    students.forEach(s=>s.zone=null);
-    assignZones();
-  }
-  render();
-};
-window.setZone=(uid,z)=>{const s=students.find(x=>x.uid==uid);if(s){s.zone=z;renumber();closeMenu();render();}};
-window.setStatus=(uid,st)=>{const s=students.find(x=>x.uid==uid);if(s){s.status=st;closeMenu();render();}};
-window.removeStu=uid=>{students=students.filter(s=>s.uid!=uid);delete overrides[uid];renumber();closeMenu();render();};
-window.closeMenu=()=>menu.style.display='none';
-document.addEventListener('click',e=>{if(!menu.contains(e.target)&&!e.target.closest('td.seatcell'))closeMenu();});
+        menu.style.display = "block";
+        menu.style.left = Math.min(e.clientX, innerWidth - 250) + "px";
+        menu.style.top = Math.min(e.clientY, innerHeight - 160) + "px";
+      };
+      window.renameTeacher = (zi) => {
+        const nm = prompt("담임 이름 (직함 포함):", ZONES[zi].teacher);
+        if (nm && nm.trim()) {
+          pushHistory();
+          ZONES[zi].teacher = nm.trim();
+        }
+        closeMenu();
+        render();
+      };
+      window.removeTeacher = (zi) => {
+        if (ZONES.length <= 2) {
+          alert("구역은 최소 2개가 필요합니다.");
+          return;
+        }
+        const z = ZONES[zi];
+        if (
+          !confirm(
+            `${z.code}구역(${z.teacher})을 삭제합니다.\n전체 학생을 ${ZONES.length - 1}개 구역으로 균등 재배분합니다. 진행할까요?`,
+          )
+        )
+          return;
+        pushHistory();
+        ZONES.splice(zi, 1);
+        ZONES.forEach((zz, i) => (zz.code = String.fromCharCode(65 + i)));
+        students.forEach((s) => (s.zone = null));
+        closeMenu();
+        assignZones();
+        render();
+      };
+      window.addTeacher = () => {
+        if (ZONES.length >= MAXZ) {
+          alert("구역은 최대 " + MAXZ + "개까지 지원합니다.");
+          return;
+        }
+        const nm = prompt("추가할 선생님 이름 (직함 포함):");
+        if (!nm || !nm.trim()) return;
+        pushHistory();
+        ZONES.push({
+          code: String.fromCharCode(65 + ZONES.length),
+          teacher: nm.trim(),
+        });
+        if (
+          students.length &&
+          confirm(
+            "전체 학생을 " +
+              ZONES.length +
+              "개 구역으로 균등 재배분할까요?\n(취소 = 새 구역은 비워두고 드래그·메뉴로 지정)",
+          )
+        ) {
+          students.forEach((s) => (s.zone = null));
+          assignZones();
+        }
+        render();
+      };
+      window.setZone = (uid, z) => {
+        const s = students.find((x) => x.uid == uid);
+        if (s) {
+          pushHistory();
+          s.zone = z;
+          renumber();
+          closeMenu();
+          render();
+        }
+      };
+      window.setStatus = (uid, st) => {
+        const s = students.find((x) => x.uid == uid);
+        if (s) {
+          pushHistory();
+          s.status = st;
+          closeMenu();
+          render();
+        }
+      };
+      window.removeStu = (uid) => {
+        pushHistory();
+        students = students.filter((s) => s.uid != uid);
+        delete overrides[uid];
+        renumber();
+        closeMenu();
+        render();
+      };
+      window.closeMenu = () => (menu.style.display = "none");
+      document.addEventListener("click", (e) => {
+        if (!menu.contains(e.target) && !e.target.closest("td.seatcell"))
+          closeMenu();
+      });
 
-/* ===== 인쇄 · 엑셀 · 저장 ===== */
-document.getElementById('printBoard').onclick=()=>{setPage('A4 landscape');document.body.className='print-board';window.print();document.body.className='';};
-document.getElementById('printTags').onclick=()=>{setPage('A4 landscape');document.getElementById('tagsheets').style.display='block';document.body.className='print-tags';window.print();document.body.className='';document.getElementById('tagsheets').style.display='none';};
-document.getElementById('printNT').onclick=()=>{
-  const a3=confirm('이름표 용지 선택\n\n확인 = A3 가로 (36장/페이지)\n취소 = A4 세로 (18장/페이지)');
-  buildNametags(a3?36:18, a3?'a3':'a4');
-  setPage(a3?'A3 landscape':'A4 portrait');
-  document.getElementById('nametags').style.display='block';document.body.className='print-nt';window.print();document.body.className='';document.getElementById('nametags').style.display='none';
-};
-document.getElementById('dl').onclick=()=>{
-  if(!lastRes)return;
-  const rows=[];
-  ZONES.forEach(z=>{
-    students.filter(s=>s.zone===z.code&&s.seat).sort((a,b)=>a.seat[1]-b.seat[1]||a.seat[0]-b.seat[0]).forEach((s,i)=>{
-      rows.push({구역:s.zone,담임:z.teacher,순서:i+1,이름표:`${s.zone}-${s.no}`,이름:s.disp||s.name,출결번호:s.anum||'',
-        위치:`${s.seat[1]}열 ${s.seat[0]+1}줄`,
-        '시험지 첨삭완료':'','학생특이사항':[s.status,s.memo].filter(Boolean).join(' · ')});
-    });
-  });
-  const ws=XLSX.utils.json_to_sheet(rows);
-  ws['!autofilter']={ref:`A1:I${rows.length+1}`};
-  ws['!cols']=[{wch:6},{wch:14},{wch:6},{wch:8},{wch:14},{wch:10},{wch:14},{wch:14},{wch:30}];
-  const rng=XLSX.utils.decode_range(ws['!ref']);
-  for(let R=rng.s.r;R<=rng.e.r;R++)for(let Cc=rng.s.c;Cc<=rng.e.c;Cc++){
-    const ad=XLSX.utils.encode_cell({r:R,c:Cc});
-    if(ws[ad]) ws[ad].s={alignment:{horizontal:'center',vertical:'center',wrapText:Cc===8},
-      font:R===0?{bold:true,color:{rgb:'FFFFFF'}}:{},
-      fill:R===0?{fgColor:{rgb:'1D2733'}}:undefined};
-  }
-  const wb=XLSX.utils.book_new();
-  XLSX.utils.book_append_sheet(wb,ws,`${lastRes.week}주차 클리닉명단`);
-  XLSX.writeFile(wb,`선생님별_클리닉명단_${lastRes.week}주차.xlsx`);
-};
-function ts(){const d=new Date();const p=n=>String(n).padStart(2,'0');return{d:`${d.getFullYear()}${p(d.getMonth()+1)}${p(d.getDate())}`,t:`${p(d.getHours())}${p(d.getMinutes())}${p(d.getSeconds())}`};}
-document.getElementById('save').onclick=()=>{
-  const week=document.getElementById('week').value,{d,t}=ts();
-  const fn=`좌석보드_${week}주차_${d}_${t}.json`;
-  const payload={v:3,week,basedate:document.getElementById('basedate').value,students,overrides,uidSeq,zones:ZONES};
-  const blob=new Blob([JSON.stringify(payload)],{type:'application/json'});
-  const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=fn;a.click();
-  try{
-    const rec=JSON.parse(localStorage.getItem('sb_recent')||'[]');
-    rec.unshift({fn,payload});
-    localStorage.setItem('sb_recent',JSON.stringify(rec.slice(0,10)));
-    fillRecent();
-  }catch(e){}
-  alert('저장 완료: '+fn);
-};
-function restore(p){
-  if(p.zones&&p.zones.length)ZONES=p.zones;
-  students=(p.students||[]).map(s=>({pinned:false,...s}));
-  overrides=p.overrides||{};uidSeq=p.uidSeq||students.length+1;
-  document.getElementById('week').value=p.week||1;
-  if(p.basedate)document.getElementById('basedate').value=p.basedate;
-  renumber();render();
-}
-document.getElementById('loadf').addEventListener('change',e=>{
-  const f=e.target.files[0];if(!f)return;
-  const rd=new FileReader();
-  rd.onload=ev=>{try{restore(JSON.parse(ev.target.result));}catch(err){alert('파일을 읽을 수 없습니다.');}};
-  rd.readAsText(f);
-});
-function fillRecent(){
-  const sel=document.getElementById('recent');
-  sel.innerHTML='<option value="">최근 저장 열기…</option>';
-  try{
-    JSON.parse(localStorage.getItem('sb_recent')||'[]').forEach((r,i)=>{
-      const o=document.createElement('option');o.value=i;o.textContent=r.fn;sel.appendChild(o);
-    });
-  }catch(e){}
-}
-document.getElementById('recent').addEventListener('change',e=>{
-  if(e.target.value==='')return;
-  try{restore(JSON.parse(localStorage.getItem('sb_recent'))[+e.target.value].payload);}catch(err){}
-  e.target.value='';
-});
-const wk=document.getElementById('week');
-for(let i=1;i<=20;i++){const o=document.createElement('option');o.value=i;o.textContent=i+'주차';wk.appendChild(o);}
-document.getElementById('gen').onclick=()=>{
-  const t=document.getElementById('paste').value.trim();
-  if(t){afterLoad(parseRows(t.split(/\r?\n/).map(l=>l.split('\t'))));document.getElementById('paste').value='';}
-  if(!students.length){alert('명단을 먼저 업로드하거나 붙여넣어 주세요.');return;}
-  render();
-};
-document.getElementById('search').addEventListener('input',e=>{
-  const q=e.target.value.trim();
-  document.querySelectorAll('td.seatcell').forEach(td=>td.classList.toggle('hit',q.length>0&&td.dataset.name.includes(q)));
-});
-fillRecent();
-</script>
-</body>
+      /* ===== 인쇄 · 엑셀 · 저장 ===== */
+      document.getElementById("printBoard").onclick = () => {
+        setPage("A4 landscape");
+        document.body.className = "print-board";
+        window.print();
+        document.body.className = "";
+      };
+      document.getElementById("printTags").onclick = () => {
+        setPage("A4 landscape");
+        document.getElementById("tagsheets").style.display = "block";
+        document.body.className = "print-tags";
+        window.print();
+        document.body.className = "";
+        document.getElementById("tagsheets").style.display = "none";
+      };
+      document.getElementById("printNT").onclick = () => {
+        const a3 = confirm(
+          "이름표 용지 선택\n\n확인 = A3 가로 (36장/페이지)\n취소 = A4 세로 (18장/페이지)",
+        );
+        buildNametags(a3 ? 36 : 18, a3 ? "a3" : "a4");
+        setPage(a3 ? "A3 landscape" : "A4 portrait");
+        document.getElementById("nametags").style.display = "block";
+        document.body.className = "print-nt";
+        window.print();
+        document.body.className = "";
+        document.getElementById("nametags").style.display = "none";
+      };
+      document.getElementById("dl").onclick = () => {
+        if (!lastRes) return;
+        const rows = [];
+        ZONES.forEach((z) => {
+          students
+            .filter((s) => s.zone === z.code && s.seat)
+            .sort((a, b) => a.seat[1] - b.seat[1] || a.seat[0] - b.seat[0])
+            .forEach((s, i) => {
+              rows.push({
+                구역: s.zone,
+                담임: z.teacher,
+                순서: i + 1,
+                이름표: `${s.zone}-${s.no}`,
+                이름: s.disp || s.name,
+                출결번호: s.anum || "",
+                위치: `${s.seat[1]}열 ${s.seat[0] + 1}줄`,
+                "시험지 첨삭완료": "",
+                학생특이사항: [s.status, s.memo].filter(Boolean).join(" · "),
+              });
+            });
+        });
+        const ws = XLSX.utils.json_to_sheet(rows);
+        ws["!autofilter"] = { ref: `A1:I${rows.length + 1}` };
+        ws["!cols"] = [
+          { wch: 6 },
+          { wch: 14 },
+          { wch: 6 },
+          { wch: 8 },
+          { wch: 14 },
+          { wch: 10 },
+          { wch: 14 },
+          { wch: 14 },
+          { wch: 30 },
+        ];
+        const rng = XLSX.utils.decode_range(ws["!ref"]);
+        for (let R = rng.s.r; R <= rng.e.r; R++)
+          for (let Cc = rng.s.c; Cc <= rng.e.c; Cc++) {
+            const ad = XLSX.utils.encode_cell({ r: R, c: Cc });
+            if (ws[ad])
+              ws[ad].s = {
+                alignment: {
+                  horizontal: "center",
+                  vertical: "center",
+                  wrapText: Cc === 8,
+                },
+                font: R === 0 ? { bold: true, color: { rgb: "FFFFFF" } } : {},
+                fill: R === 0 ? { fgColor: { rgb: "1D2733" } } : undefined,
+              };
+          }
+        const wb = XLSX.utils.book_new();
+        XLSX.utils.book_append_sheet(wb, ws, `${lastRes.week}주차 클리닉명단`);
+        XLSX.writeFile(wb, `선생님별_클리닉명단_${lastRes.week}주차.xlsx`);
+      };
+      function ts() {
+        const d = new Date();
+        const p = (n) => String(n).padStart(2, "0");
+        return {
+          d: `${d.getFullYear()}${p(d.getMonth() + 1)}${p(d.getDate())}`,
+          t: `${p(d.getHours())}${p(d.getMinutes())}${p(d.getSeconds())}`,
+        };
+      }
+      document.getElementById("save").onclick = () => {
+        const week = document.getElementById("week").value,
+          { d, t } = ts();
+        const fn = `좌석보드_${week}주차_${d}_${t}.json`;
+        const payload = {
+          v: 3,
+          week,
+          basedate: document.getElementById("basedate").value,
+          students,
+          overrides,
+          uidSeq,
+          zones: ZONES,
+        };
+        const blob = new Blob([JSON.stringify(payload)], {
+          type: "application/json",
+        });
+        const a = document.createElement("a");
+        a.href = URL.createObjectURL(blob);
+        a.download = fn;
+        a.click();
+        try {
+          const rec = JSON.parse(localStorage.getItem("sb_recent") || "[]");
+          rec.unshift({ fn, payload });
+          localStorage.setItem("sb_recent", JSON.stringify(rec.slice(0, 10)));
+          fillRecent();
+        } catch (e) {}
+        alert("저장 완료: " + fn);
+      };
+      function restore(p) {
+        if (p.zones && p.zones.length) ZONES = p.zones;
+        students = (p.students || []).map((s) => ({ pinned: false, ...s }));
+        overrides = p.overrides || {};
+        uidSeq = p.uidSeq || students.length + 1;
+        document.getElementById("week").value = p.week || 1;
+        if (p.basedate) document.getElementById("basedate").value = p.basedate;
+        clearHistory();
+        renumber();
+        render();
+      }
+      document.getElementById("loadf").addEventListener("change", (e) => {
+        const f = e.target.files[0];
+        if (!f) return;
+        const rd = new FileReader();
+        rd.onload = (ev) => {
+          try {
+            restore(JSON.parse(ev.target.result));
+          } catch (err) {
+            alert("파일을 읽을 수 없습니다.");
+          }
+        };
+        rd.readAsText(f);
+      });
+      function fillRecent() {
+        const sel = document.getElementById("recent");
+        sel.innerHTML = '<option value="">최근 저장 열기…</option>';
+        try {
+          JSON.parse(localStorage.getItem("sb_recent") || "[]").forEach(
+            (r, i) => {
+              const o = document.createElement("option");
+              o.value = i;
+              o.textContent = r.fn;
+              sel.appendChild(o);
+            },
+          );
+        } catch (e) {}
+      }
+      document.getElementById("recent").addEventListener("change", (e) => {
+        if (e.target.value === "") return;
+        try {
+          restore(
+            JSON.parse(localStorage.getItem("sb_recent"))[+e.target.value]
+              .payload,
+          );
+        } catch (err) {}
+        e.target.value = "";
+      });
+      const wk = document.getElementById("week");
+      for (let i = 1; i <= 20; i++) {
+        const o = document.createElement("option");
+        o.value = i;
+        o.textContent = i + "주차";
+        wk.appendChild(o);
+      }
+      document.getElementById("gen").onclick = () => {
+        const t = document.getElementById("paste").value.trim();
+        if (t) {
+          afterLoad(parseRows(t.split(/\r?\n/).map((l) => l.split("\t"))));
+          document.getElementById("paste").value = "";
+        }
+        if (!students.length) {
+          alert("명단을 먼저 업로드하거나 붙여넣어 주세요.");
+          return;
+        }
+        if (lastRes) pushHistory();
+        render();
+      };
+      document.getElementById("undo").onclick = () => undo();
+      document.getElementById("redo").onclick = () => redo();
+      document.addEventListener("keydown", (e) => {
+        const tag = (e.target && e.target.tagName) || "";
+        if (
+          tag === "INPUT" ||
+          tag === "TEXTAREA" ||
+          tag === "SELECT" ||
+          e.target?.isContentEditable
+        )
+          return;
+        const mod = e.metaKey || e.ctrlKey;
+        if (!mod) return;
+        if (e.key === "z" && !e.shiftKey) {
+          e.preventDefault();
+          undo();
+        } else if ((e.key === "z" && e.shiftKey) || e.key === "y") {
+          e.preventDefault();
+          redo();
+        }
+      });
+      document.getElementById("search").addEventListener("input", (e) => {
+        const q = e.target.value.trim();
+        document
+          .querySelectorAll("td.seatcell")
+          .forEach((td) =>
+            td.classList.toggle(
+              "hit",
+              q.length > 0 && td.dataset.name.includes(q),
+            ),
+          );
+      });
+      fillRecent();
+    </script>
+  </body>
 </html>
