@@ -1,0 +1,7 @@
+# Excel / spreadsheet (student rosters, etc.)
+*.xlsx
+*.xls
+*.csv
+
+# macOS
+.DS_Store
