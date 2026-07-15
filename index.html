@@ -699,6 +699,96 @@
       .lg.addz:hover {
         background: #eff6ff;
       }
+      td.seatcell.vision {
+        background: #fffacd !important;
+        border-color: #e6d98a !important;
+      }
+      .modal-back {
+        position: fixed;
+        inset: 0;
+        z-index: 200;
+        background: rgba(20, 27, 36, 0.45);
+        display: none;
+        align-items: center;
+        justify-content: center;
+        padding: 20px;
+      }
+      .modal-back.show {
+        display: flex;
+      }
+      .modal {
+        background: #fff;
+        border-radius: 14px;
+        border: 1px solid var(--line);
+        width: min(480px, 100%);
+        max-height: min(80vh, 640px);
+        display: flex;
+        flex-direction: column;
+        box-shadow: 0 16px 40px rgba(0, 0, 0, 0.22);
+      }
+      .modal .mh {
+        padding: 14px 18px 10px;
+        font-size: 15px;
+        font-weight: 800;
+        color: var(--navy);
+        border-bottom: 1px solid var(--line);
+      }
+      .modal .mbody {
+        padding: 12px 18px;
+        overflow: auto;
+        flex: 1;
+      }
+      .modal .msearch {
+        display: flex;
+        gap: 8px;
+        margin-bottom: 10px;
+      }
+      .modal .msearch input {
+        flex: 1;
+      }
+      .modal .mlist {
+        display: flex;
+        flex-direction: column;
+        gap: 4px;
+        max-height: 360px;
+        overflow: auto;
+        border: 1px solid var(--line);
+        border-radius: 10px;
+        padding: 6px;
+      }
+      .modal .mrow {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        padding: 7px 9px;
+        border-radius: 8px;
+        cursor: pointer;
+        font-size: 13px;
+      }
+      .modal .mrow:hover {
+        background: #f4f8ff;
+      }
+      .modal .mrow.hidden {
+        display: none;
+      }
+      .modal .mrow .meta {
+        color: var(--mut);
+        font-size: 11.5px;
+        margin-left: auto;
+      }
+      .modal .mfoot {
+        display: flex;
+        justify-content: flex-end;
+        gap: 8px;
+        padding: 12px 18px;
+        border-top: 1px solid var(--line);
+      }
+      .modal .mempty {
+        padding: 24px 12px;
+        text-align: center;
+        color: var(--mut);
+        font-size: 13px;
+      }
     </style>
   </head>
   <body>
@@ -739,6 +829,7 @@
           ><select id="week"></select>
           <input type="date" id="basedate" title="1주차 시작일 (선택)" />
           <button class="primary" id="gen">좌석 생성</button>
+          <button class="ghost" id="visionOpen">시야 고려 학생</button>
           <input
             type="text"
             class="searchbox"
@@ -792,8 +883,7 @@
           <b>📌 고정석 지정 / 고정 해제</b>(고정석 = 로테이션 제외, 압정 표시) ·
           담임(구역) 변경 · 지각/결석 ③ 칸 <b>더블클릭</b>: 특이사항 수기 입력,
           빈칸이면 학생 직접 추가 ④ <b>예비석(노란 칸)</b> = 3·6·9·12열 1줄 +
-          14열 8~10줄 — 시력 등 부득이한 학생을 드래그 배치 ⑤
-          <b>↩ 뒤로 / ↪ 앞으로</b>(⌘Z·⇧⌘Z)로 좌석 편집 취소·재실행 ⑥ 작업 후
+          14열 8~10줄 — 시력 등 부득이한 학생을 드래그 배치 ⑤ 작업 후
           <b>💾 저장</b> — 최근 10개는 목록에서 바로 열기
         </div>
         <div class="legend" id="legend"></div>
@@ -814,6 +904,29 @@
     </div>
 
     <div class="menu" id="menu"></div>
+
+    <div class="modal-back" id="visionModal" aria-hidden="true">
+      <div class="modal" role="dialog" aria-labelledby="visionModalTitle">
+        <div class="mh" id="visionModalTitle">시야 고려 학생 설정</div>
+        <div class="mbody">
+          <div class="msearch">
+            <input
+              type="text"
+              id="visionSearch"
+              placeholder="학생 이름·번호 검색"
+            />
+            <button type="button" class="ghost" id="visionSearchBtn">
+              검색
+            </button>
+          </div>
+          <div class="mlist" id="visionList"></div>
+        </div>
+        <div class="mfoot">
+          <button type="button" class="ghost" id="visionCancel">취소</button>
+          <button type="button" class="primary" id="visionSave">저장</button>
+        </div>
+      </div>
+    </div>
 
     <script>
       /* ===== 지오메트리 (v2 확정) =====
@@ -1014,6 +1127,7 @@
             memo: "",
             manual: false,
             pinned: false,
+            vision: false,
           });
         }
         return out;
@@ -1335,6 +1449,10 @@
         add.textContent = "＋ 선생님 추가";
         add.onclick = addTeacher;
         lg.appendChild(add);
+        const visLg = document.createElement("div");
+        visLg.className = "lg";
+        visLg.innerHTML = `<span class="sw" style="background:#fffacd;border:1px solid #e6d98a"></span><b>시야 고려</b> <small>${students.filter((s) => s.vision).length}명</small>`;
+        lg.appendChild(visLg);
         const w = document.getElementById("warn");
         if (res.warn) {
           w.style.display = "block";
@@ -1359,7 +1477,7 @@
                   : s.status === "결석"
                     ? '<span class="st abs">결석</span>'
                     : "";
-              cell = `<td class="seatcell z${s.zone}${s.status === "결석" ? " absent" : ""}" draggable="true" data-uid="${s.uid}" data-rc="${r}-${c}" data-name="${s.name} ${s.school || ""}">${stb}<div class="tag">${s.zone}-${s.no}${s.pinned ? '<span class="pin">📌</span>' : ""}</div><div class="nm">${s.disp || s.name}</div>${s.memo ? '<span class="mm">✎</span>' : ""}</td>`;
+              cell = `<td class="seatcell z${s.zone}${s.vision ? " vision" : ""}${s.status === "결석" ? " absent" : ""}" draggable="true" data-uid="${s.uid}" data-rc="${r}-${c}" data-name="${s.name} ${s.school || ""}">${stb}<div class="tag">${s.zone}-${s.no}${s.pinned ? '<span class="pin">📌</span>' : ""}</div><div class="nm">${s.disp || s.name}</div>${s.memo ? '<span class="mm">✎</span>' : ""}</td>`;
             } else if (isStaff(r, c))
               cell = `<td class="staffseat" data-rc="${r}-${c}">교사석</td>`;
             else if (isPillar(r, c)) cell = '<td class="pillar">기둥</td>';
@@ -1557,6 +1675,7 @@
                 memo: "",
                 manual: true,
                 pinned: false,
+                vision: false,
               };
               students.push(s);
               renumber();
@@ -1827,7 +1946,11 @@
       };
       function restore(p) {
         if (p.zones && p.zones.length) ZONES = p.zones;
-        students = (p.students || []).map((s) => ({ pinned: false, ...s }));
+        students = (p.students || []).map((s) => ({
+          pinned: false,
+          vision: false,
+          ...s,
+        }));
         overrides = p.overrides || {};
         uidSeq = p.uidSeq || students.length + 1;
         document.getElementById("week").value = p.week || 1;
@@ -1925,6 +2048,101 @@
             ),
           );
       });
+
+      /* ===== 시야 고려 학생 모달 ===== */
+      let visionDraft = {};
+      function filterVisionList() {
+        const q = document.getElementById("visionSearch").value.trim().toLowerCase();
+        document.querySelectorAll("#visionList .mrow").forEach((row) => {
+          const hay = row.dataset.q || "";
+          row.classList.toggle("hidden", q.length > 0 && !hay.includes(q));
+        });
+      }
+      function openVisionModal() {
+        if (!students.length) {
+          alert("명단을 먼저 업로드하거나 붙여넣어 주세요.");
+          return;
+        }
+        visionDraft = {};
+        students.forEach((s) => {
+          visionDraft[s.uid] = !!s.vision;
+        });
+        const list = document.getElementById("visionList");
+        const sorted = [...students].sort(
+          (a, b) =>
+            (a.zone || "").localeCompare(b.zone || "") ||
+            a.name.localeCompare(b.name, "ko"),
+        );
+        list.innerHTML = "";
+        if (!sorted.length) {
+          list.innerHTML = '<div class="mempty">표시할 학생이 없습니다.</div>';
+        } else {
+          sorted.forEach((s) => {
+            const row = document.createElement("label");
+            row.className = "mrow";
+            row.dataset.q =
+              `${s.name} ${s.disp || ""} ${s.zone || ""}-${s.no || ""} ${s.anum || ""}`.toLowerCase();
+            const cb = document.createElement("input");
+            cb.type = "checkbox";
+            cb.checked = !!visionDraft[s.uid];
+            cb.addEventListener("change", () => {
+              visionDraft[s.uid] = cb.checked;
+            });
+            const name = document.createElement("span");
+            name.textContent = s.disp || s.name;
+            const meta = document.createElement("span");
+            meta.className = "meta";
+            meta.textContent = `${s.zone || "?"}-${s.no || "??"}`;
+            row.appendChild(cb);
+            row.appendChild(name);
+            row.appendChild(meta);
+            list.appendChild(row);
+          });
+        }
+        document.getElementById("visionSearch").value = "";
+        filterVisionList();
+        const modal = document.getElementById("visionModal");
+        modal.classList.add("show");
+        modal.setAttribute("aria-hidden", "false");
+        document.getElementById("visionSearch").focus();
+      }
+      function closeVisionModal() {
+        const modal = document.getElementById("visionModal");
+        modal.classList.remove("show");
+        modal.setAttribute("aria-hidden", "true");
+      }
+      function saveVisionModal() {
+        const changed = students.some(
+          (s) => !!s.vision !== !!visionDraft[s.uid],
+        );
+        if (changed) {
+          pushHistory();
+          students.forEach((s) => {
+            s.vision = !!visionDraft[s.uid];
+          });
+          if (lastRes) render();
+        }
+        closeVisionModal();
+      }
+      document.getElementById("visionOpen").onclick = openVisionModal;
+      document.getElementById("visionCancel").onclick = closeVisionModal;
+      document.getElementById("visionSave").onclick = saveVisionModal;
+      document.getElementById("visionSearchBtn").onclick = filterVisionList;
+      document
+        .getElementById("visionSearch")
+        .addEventListener("input", filterVisionList);
+      document
+        .getElementById("visionSearch")
+        .addEventListener("keydown", (e) => {
+          if (e.key === "Enter") {
+            e.preventDefault();
+            filterVisionList();
+          }
+        });
+      document.getElementById("visionModal").addEventListener("click", (e) => {
+        if (e.target.id === "visionModal") closeVisionModal();
+      });
+
       fillRecent();
     </script>
   </body>
